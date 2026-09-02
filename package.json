@@ -1,0 +1,12 @@
+{
+  "name": "mimi-shop",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/web", "apps/api", "packages/shared"],
+  "scripts": {
+    "dev": "concurrently -n web,api \"npm run dev -w apps/web\" \"npm run dev -w apps/api\"",
+    "build": "npm run build -w apps/web && npm run build -w apps/api",
+    "start": "npm run start -w apps/api"
+  },
+  "devDependencies": {"concurrently": "^9.1.2"}
+}

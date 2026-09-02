@@ -1,0 +1,3 @@
+import { Link } from "react-router-dom";
+type P={_id:string;name:string;slug:string;basePrice:number;images?:string[];category:string};
+export default function ProductCard({p}:{p:P}){return <Link to={`/product/${p.slug}`} className="card block group"><div className="aspect-[4/3] overflow-hidden bg-sand"><img className="w-full h-full object-cover group-hover:scale-[1.02] transition" src={p.images?.[0]||"https://placehold.co/800x600/f1ece7/756d69?text=MIMI"} loading="lazy"/></div><div className="p-4"><div className="serif text-lg">{p.name}</div><div className="text-xs text-muted mt-1">from {p.basePrice.toFixed(2)} PLN</div></div></Link>}

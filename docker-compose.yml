@@ -1,0 +1,21 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mimi_mongo:/data/db
+  api:
+    build: ./apps/api
+    env_file: ./apps/api/.env
+    depends_on: [mongo]
+    ports:
+      - "4000:4000"
+  web:
+    build: ./apps/web
+    depends_on: [api]
+    ports:
+      - "5173:5173"
+volumes:
+  mimi_mongo:

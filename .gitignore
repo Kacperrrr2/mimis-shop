@@ -1,0 +1,9 @@
+node_modules
+.env
+.env.*
+!.env.example
+dist
+.vite
+.DS_Store
+uploads
+/node_modules
