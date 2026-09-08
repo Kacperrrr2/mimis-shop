@@ -23,6 +23,5 @@ RUN npm ci --workspace=apps/api --include-workspace-root --omit=dev
 # Copy compiled output
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 
-WORKDIR /app/apps/api
 EXPOSE 4000
-CMD ["node", "dist/server.js"]
+CMD ["node", "/app/apps/api/dist/server.js"]
