@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { fetchProducts } from "../lib/mockApi";
 import ProductCard from "../components/ProductCard";
+import SEO from "../components/SEO";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
@@ -15,15 +16,20 @@ type Product = {
 };
 
 export default function Shop() {
-  const q = useQuery({
+  const q = useQuery<{ items: Product[] }>({
     queryKey: ["products"],
     queryFn: USE_MOCK
-      ? fetchProducts
+      ? () => fetchProducts()
       : () => api<{ items: Product[] }>("/products"),
   });
 
   return (
     <div className="container py-12">
+      <SEO
+        title="Shop — Personalized Products"
+        description="Browse our full range of personalized magnets, tote bags and creative kits. Custom printing for every occasion."
+        url="/shop"
+      />
       <div className="flex justify-between items-end">
         <div>
           <div className="text-xs uppercase tracking-[.2em] text-muted">

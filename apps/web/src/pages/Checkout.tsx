@@ -1,2 +1,208 @@
+import { FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useUser } from "@clerk/react";
 import { useCart } from "../context/CartContext";
-export default function Checkout(){const {total}=useCart();return <div className="container py-12 max-w-3xl"><h1 className="serif text-5xl">Checkout</h1><p className="text-muted mt-3">Guest checkout is supported by design. Connect a live payment provider before accepting payments.</p><div className="grid md:grid-cols-2 gap-4 mt-8"><input className="border p-3 bg-white" placeholder="First name"/><input className="border p-3 bg-white" placeholder="Last name"/><input className="border p-3 bg-white md:col-span-2" placeholder="Email"/><input className="border p-3 bg-white md:col-span-2" placeholder="Street and number"/><input className="border p-3 bg-white" placeholder="Postal code"/><input className="border p-3 bg-white" placeholder="City"/></div><div className="card p-6 mt-8"><div className="flex justify-between text-xl"><span>Total</span><b>{total.toFixed(2)} PLN</b></div><p className="text-sm text-muted mt-4">Payment methods planned: BLIK, Visa, Mastercard and Apple Pay. Real processing requires merchant credentials and webhook configuration.</p><button className="btn btn-primary w-full mt-6" onClick={()=>alert("Payment provider is not configured in this starter.")}>CONTINUE TO PAYMENT</button></div></div>}
+import { useApi } from "../lib/api";
+import SEO from "../components/SEO";
+
+type OrderResponse = {
+  orderId: string;
+  orderNumber: string;
+  checkoutUrl: string;
+};
+
+export default function Checkout() {
+  const { items, total, clear } = useCart();
+  const { isSignedIn, user } = useUser();
+  const navigate = useNavigate();
+  const authApi = useApi();
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const shipping = total >= 150 ? 0 : 12.99;
+  const orderTotal = total + shipping;
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!isSignedIn) {
+      navigate("/account");
+      return;
+    }
+
+    if (items.length === 0) {
+      setError("Your cart is empty.");
+      return;
+    }
+
+    const f = new FormData(e.currentTarget);
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await authApi<OrderResponse>("/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          items: items.map((i) => ({
+            productId: i.id,
+            quantity: i.quantity,
+          })),
+          customer: {
+            email: f.get("email") as string,
+            name: `${f.get("firstName")} ${f.get("lastName")}`,
+          },
+          shippingAddress: {
+            firstName: f.get("firstName") as string,
+            lastName: f.get("lastName") as string,
+            street: f.get("street") as string,
+            postalCode: f.get("postalCode") as string,
+            city: f.get("city") as string,
+            country: "Poland",
+          },
+          customerNotes: f.get("notes") as string,
+        }),
+      });
+
+      // Clear cart then redirect to Stripe Checkout
+      clear();
+      window.location.href = result.checkoutUrl;
+    } catch (err: any) {
+      setError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="container py-12 max-w-3xl">
+        <h1 className="serif text-5xl">Checkout</h1>
+        <p className="text-muted mt-4">Your cart is empty.</p>
+        <a href="/shop" className="btn btn-primary mt-6 inline-block">
+          Back to shop
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container py-12 max-w-3xl">
+      <SEO title="Checkout" url="/checkout" noIndex={true} />
+      <h1 className="serif text-5xl">Checkout</h1>
+
+      {!isSignedIn && (
+        <div className="mt-4 p-4 bg-amber-50 border border-amber-200 text-sm">
+          <a href="/account" className="underline font-medium">
+            Sign in
+          </a>{" "}
+          to save your order history. You can also continue as a guest.
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        {/* Contact & shipping */}
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold mb-4">Shipping details</h2>
+          <div className="grid md:grid-cols-2 gap-4">
+            <input
+              required
+              name="firstName"
+              className="border p-3 bg-white"
+              placeholder="First name"
+              defaultValue={user?.firstName ?? ""}
+            />
+            <input
+              required
+              name="lastName"
+              className="border p-3 bg-white"
+              placeholder="Last name"
+              defaultValue={user?.lastName ?? ""}
+            />
+            <input
+              required
+              type="email"
+              name="email"
+              className="border p-3 bg-white md:col-span-2"
+              placeholder="Email"
+              defaultValue={user?.primaryEmailAddress?.emailAddress ?? ""}
+            />
+            <input
+              required
+              name="street"
+              className="border p-3 bg-white md:col-span-2"
+              placeholder="Street and number"
+            />
+            <input
+              required
+              name="postalCode"
+              className="border p-3 bg-white"
+              placeholder="Postal code"
+            />
+            <input
+              required
+              name="city"
+              className="border p-3 bg-white"
+              placeholder="City"
+            />
+            <textarea
+              name="notes"
+              className="border p-3 bg-white md:col-span-2"
+              placeholder="Order notes (optional)"
+              rows={2}
+            />
+          </div>
+        </section>
+
+        {/* Order summary */}
+        <section className="card p-6 mt-8">
+          <h2 className="text-lg font-semibold mb-4">Order summary</h2>
+
+          <ul className="divide-y divide-stone-100 text-sm">
+            {items.map((item) => (
+              <li key={item.id} className="flex justify-between py-2">
+                <span>
+                  {item.name}{" "}
+                  <span className="text-muted">× {item.quantity}</span>
+                </span>
+                <span>{(item.price * item.quantity).toFixed(2)} PLN</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-4 pt-4 border-t border-stone-200 space-y-1 text-sm">
+            <div className="flex justify-between text-muted">
+              <span>Subtotal</span>
+              <span>{total.toFixed(2)} PLN</span>
+            </div>
+            <div className="flex justify-between text-muted">
+              <span>Shipping</span>
+              <span>{shipping === 0 ? "Free" : `${shipping.toFixed(2)} PLN`}</span>
+            </div>
+            <div className="flex justify-between text-xl font-semibold pt-2">
+              <span>Total</span>
+              <span>{orderTotal.toFixed(2)} PLN</span>
+            </div>
+          </div>
+
+          {error && (
+            <p className="mt-4 text-sm text-red-600">{error}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn btn-primary w-full mt-6 disabled:opacity-50"
+          >
+            {loading ? "Creating order…" : "CONTINUE TO PAYMENT"}
+          </button>
+
+          <p className="text-xs text-muted text-center mt-3">
+            You will be redirected to Stripe's secure payment page.
+          </p>
+        </section>
+      </form>
+    </div>
+  );
+}

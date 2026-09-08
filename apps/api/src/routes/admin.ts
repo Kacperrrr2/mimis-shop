@@ -1,0 +1,138 @@
+import { Router } from "express";
+import multer from "multer";
+import { z } from "zod";
+import { requireAuth, requireAdmin } from "../middleware/auth.js";
+import { Order } from "../models/Order.js";
+import { Product } from "../models/Product.js";
+import { uploadDesign } from "../services/cloudinary.js";
+
+const router = Router();
+
+// All admin routes require auth + admin role
+router.use(requireAuth, requireAdmin);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
+
+// ── ORDERS ─────────────────────────────────────────────────────────────────
+
+// GET /api/v1/admin/orders
+router.get("/orders", async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = 20;
+    const filter: any = {};
+
+    if (req.query.paymentStatus) filter.paymentStatus = req.query.paymentStatus;
+    if (req.query.orderStatus) filter.orderStatus = req.query.orderStatus;
+
+    const [items, total] = await Promise.all([
+      Order.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Order.countDocuments(filter),
+    ]);
+
+    res.json({ items, total, page, pages: Math.ceil(total / limit) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// PATCH /api/v1/admin/orders/:id
+const updateOrderSchema = z.object({
+  orderStatus: z.enum(["new", "processing", "shipped", "delivered", "cancelled"]).optional(),
+  paymentStatus: z.enum(["pending", "paid", "failed", "refunded", "expired"]).optional(),
+});
+
+router.patch("/orders/:id", async (req, res, next) => {
+  try {
+    const data = updateOrderSchema.parse(req.body);
+    const order = await Order.findByIdAndUpdate(req.params.id, data, { new: true }).lean();
+    if (!order) return res.status(404).json({ message: "Order not found" });
+    res.json({ order });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// ── PRODUCTS ───────────────────────────────────────────────────────────────
+
+// GET /api/v1/admin/products
+router.get("/products", async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = 20;
+    const [items, total] = await Promise.all([
+      Product.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      Product.countDocuments(),
+    ]);
+    res.json({ items, total, page, pages: Math.ceil(total / limit) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// POST /api/v1/admin/products (with optional image upload)
+const productSchema = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  category: z.string().min(1),
+  description: z.string().optional(),
+  basePrice: z.coerce.number().positive(),
+  sku: z.string().optional(),
+  stock: z.coerce.number().default(0),
+  active: z.coerce.boolean().default(true),
+});
+
+router.post("/products", upload.single("image"), async (req, res, next) => {
+  try {
+    const data = productSchema.parse(req.body);
+
+    let images: string[] = [];
+    if (req.file) {
+      const { url } = await uploadDesign(req.file.buffer, req.file.mimetype, req.file.originalname);
+      images = [url];
+    }
+
+    const product = await Product.create({ ...data, images });
+    res.status(201).json({ product });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// PATCH /api/v1/admin/products/:id (with optional image upload)
+router.patch("/products/:id", upload.single("image"), async (req, res, next) => {
+  try {
+    const data = productSchema.partial().parse(req.body);
+
+    const update: any = { ...data };
+    if (req.file) {
+      const { url } = await uploadDesign(req.file.buffer, req.file.mimetype, req.file.originalname);
+      update.$push = { images: url };
+    }
+
+    const product = await Product.findByIdAndUpdate(req.params.id, update, { new: true }).lean();
+    if (!product) return res.status(404).json({ message: "Product not found" });
+    res.json({ product });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// DELETE /api/v1/admin/products/:id
+router.delete("/products/:id", async (req, res, next) => {
+  try {
+    await Product.findByIdAndDelete(req.params.id);
+    res.status(204).end();
+  } catch (e) {
+    next(e);
+  }
+});
+
+export default router;

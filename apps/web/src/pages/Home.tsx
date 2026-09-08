@@ -1,9 +1,5 @@
 import { Link } from "react-router-dom";
-import HeroImg from "../assets/hero-img.png";
-import BusinessCard from "../assets/business-card.png";
-import InLovingMemory from "../assets/in-loving-memories.png";
-import Others from "../assets/others.png";
-import SpecialOccasions from "../assets/special-occasion.png";
+import SEO from "../components/SEO";
 import {
   BriefcaseBusiness,
   Gift,
@@ -11,32 +7,42 @@ import {
   CalendarDays,
   Heart,
 } from "lucide-react";
+
+// Cloudinary URLs — f_auto,q_auto serves WebP/AVIF automatically + compresses
+const CDN = "https://res.cloudinary.com/bsnpisbh/image/upload/f_auto,q_auto";
+
+const HERO_IMG      = `${CDN}/mimi-shop/site/hero-img`;
+const BUSINESS_CARD = `${CDN}/mimi-shop/site/business-card`;
+const IN_LOVING_MEMORY = `${CDN}/mimi-shop/site/in-loving-memories`;
+const OTHERS        = `${CDN}/mimi-shop/site/others`;
+const SPECIAL_OCCASIONS = `${CDN}/mimi-shop/site/special-occasion`;
+
 const magnetCategories = [
   {
     title: "Special Occasions",
     sub: "Personalized magnets for weddings, birthdays & celebrations",
-    img: SpecialOccasions,
+    img: SPECIAL_OCCASIONS,
     icon: Heart,
     slug: "special-occasions",
   },
   {
     title: "For Your Business",
     sub: "Custom branded magnets that keep your business visible",
-    img: BusinessCard,
+    img: BUSINESS_CARD,
     icon: BriefcaseBusiness,
     slug: "business",
   },
   {
     title: "In Loving Memory",
     sub: "Meaningful keepsake magnets to remember someone special",
-    img: InLovingMemory,
+    img: IN_LOVING_MEMORY,
     icon: Flower2,
     slug: "remembrance",
   },
   {
     title: "More to discover",
     sub: "Personalized gifts and creative extras, from tote bags to DIY kits and more.",
-    img: Others,
+    img: OTHERS,
     icon: CalendarDays,
     slug: "calendar",
   },
@@ -44,6 +50,11 @@ const magnetCategories = [
 export default function Home() {
   return (
     <>
+      <SEO
+        title="Personalized Magnets & Gifts"
+        description="Custom photo magnets, tote bags and creative kits made in Poland. Perfect for weddings, birthdays, memorials and business branding."
+        url="/"
+      />
       <section className="bg-white min-h-[60vh] md:min-h-0 flex flex-col justify-center md:block">
         <div className="container grid md:grid-cols-2 items-center gap-8 py-10 md:py-14">
           <div className="text-center md:text-left">
@@ -74,7 +85,7 @@ export default function Home() {
           <div className="flex items-center justify-center md:justify-end">
             <img
               className="w-[85%] md:w-[95%] max-w-none h-auto object-contain"
-              src={HeroImg}
+              src={HERO_IMG}
               alt="Hero"
             />
           </div>

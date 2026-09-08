@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { api } from "../lib/api";
 import { submitQuote } from "../lib/mockApi";
+import SEO from "../components/SEO";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
@@ -24,6 +25,11 @@ export default function Business() {
 
   return (
     <div className="container py-12 max-w-4xl">
+      <SEO
+        title="Bulk & Business Orders"
+        description="Custom branded magnets, tote bags and creative kits for businesses, events and schools. Request a tailored bulk quote."
+        url="/business"
+      />
       <div className="text-xs uppercase tracking-[.2em] text-muted">
         B2B & BULK
       </div>

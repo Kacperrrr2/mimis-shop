@@ -1,10 +1,111 @@
-import { connectDb } from "./config/db.js"; import { Product } from "./models/Product.js"; import mongoose from "mongoose";
-await connectDb(); await Product.deleteMany({});
+import { connectDb } from "./config/db.js";
+import { Product } from "./models/Product.js";
+import mongoose from "mongoose";
+
+await connectDb();
+await Product.deleteMany({});
+
 await Product.insertMany([
- { name:"Square Photo Magnet", slug:"square-photo-magnet", category:"magnets", description:"Personalized photo magnet for gifts, events and memories.", basePrice:3.49, sku:"MAG-SQ", stock:1000, images:["https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=80"], customizationOptions:{upload:true,text:true,notes:true,sizes:["5×5 cm","7×7 cm"],variants:["matte","gloss"]}, bulkPricing:[{min:10,max:49,unitPrice:3.19},{min:50,max:99,unitPrice:2.99},{min:100,max:499,unitPrice:2.69},{min:500,unitPrice:2.39}]},
- { name:"Round Photo Magnet", slug:"round-photo-magnet", category:"magnets", description:"Round personalized magnet with your own photo or design.", basePrice:3.49, sku:"MAG-RD", stock:1000, images:["https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=900&q=80"], customizationOptions:{upload:true,text:true,notes:true,sizes:["Ø 5 cm","Ø 7 cm"],variants:["matte","gloss"]}},
- { name:"Cotton Tote Bag", slug:"cotton-tote-bag", category:"tote-bags", description:"Natural cotton tote bag with custom print.", basePrice:19.90, sku:"BAG-COT", stock:200, images:["https://images.unsplash.com/photo-1594223274512-ad4803739b7c?auto=format&fit=crop&w=900&q=80"], customizationOptions:{upload:true,text:true,notes:true,variants:["natural","black"]}},
- { name:"Mould & Paint Plaster Kit", slug:"mould-paint-plaster-kit", category:"creative-kits", description:"A playful plaster figure, paints and brush set for children.", basePrice:24.90, sku:"KIT-PLASTER", stock:150, images:["https://images.unsplash.com/photo-1596496181848-3091d4878b24?auto=format&fit=crop&w=900&q=80"], customizationOptions:{notes:true,variants:["bear","dinosaur","unicorn"]}},
- { name:"Business Magnet", slug:"business-magnet", category:"business", description:"Custom business magnet with your logo, phone number and contact details.", basePrice:2.90, sku:"MAG-B2B", stock:5000, images:["https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=900&q=80"], minimumOrderQuantity:50, customizationOptions:{upload:true,text:true,notes:true,sizes:["5×9 cm","7×10 cm"]}, bulkPricing:[{min:50,max:99,unitPrice:2.90},{min:100,max:249,unitPrice:2.60},{min:250,max:499,unitPrice:2.30},{min:500,unitPrice:1.99}]}
+  {
+    name: "Square Photo Magnet",
+    slug: "square-photo-magnet",
+    category: "magnets",
+    description: "Personalized square photo magnet — perfect for gifts, events and memories. Printed on high-quality gloss or matte material with a strong magnet backing.",
+    basePrice: 3.49,
+    sku: "MAG-SQ",
+    stock: 1000,
+    images: ["https://placehold.co/800x800/f5f0eb/a0856c?text=Square+Magnet"],
+    customizationOptions: {
+      upload: true,
+      text: true,
+      notes: true,
+      sizes: ["5×5 cm", "7×7 cm"],
+      variants: ["matte", "gloss"],
+    },
+    bulkPricing: [
+      { min: 10, max: 49, unitPrice: 3.19 },
+      { min: 50, max: 99, unitPrice: 2.99 },
+      { min: 100, max: 499, unitPrice: 2.69 },
+      { min: 500, unitPrice: 2.39 },
+    ],
+  },
+  {
+    name: "Round Photo Magnet",
+    slug: "round-photo-magnet",
+    category: "magnets",
+    description: "Round personalized magnet with your own photo or design. Great for fridge decoration, wedding favours and promotional giveaways.",
+    basePrice: 3.49,
+    sku: "MAG-RD",
+    stock: 1000,
+    images: ["https://placehold.co/800x800/f5f0eb/a0856c?text=Round+Magnet"],
+    customizationOptions: {
+      upload: true,
+      text: true,
+      notes: true,
+      sizes: ["Ø 5 cm", "Ø 7 cm"],
+      variants: ["matte", "gloss"],
+    },
+    bulkPricing: [
+      { min: 10, max: 49, unitPrice: 3.19 },
+      { min: 50, max: 99, unitPrice: 2.99 },
+      { min: 100, max: 499, unitPrice: 2.69 },
+      { min: 500, unitPrice: 2.39 },
+    ],
+  },
+  {
+    name: "Cotton Tote Bag",
+    slug: "cotton-tote-bag",
+    category: "tote-bags",
+    description: "Natural cotton tote bag with your custom print, logo or illustration. Sturdy long handles and a spacious main compartment.",
+    basePrice: 19.90,
+    sku: "BAG-COT",
+    stock: 200,
+    images: ["https://placehold.co/800x800/f5f0eb/a0856c?text=Tote+Bag"],
+    customizationOptions: {
+      upload: true,
+      text: true,
+      notes: true,
+      variants: ["natural", "black"],
+    },
+  },
+  {
+    name: "Mould & Paint Plaster Kit",
+    slug: "mould-paint-plaster-kit",
+    category: "creative-kits",
+    description: "A playful plaster figure kit with paints and a brush — great creative activity for children. Choose your favourite shape.",
+    basePrice: 24.90,
+    sku: "KIT-PLASTER",
+    stock: 150,
+    images: ["https://placehold.co/800x800/f5f0eb/a0856c?text=Plaster+Kit"],
+    customizationOptions: {
+      notes: true,
+      variants: ["bear", "dinosaur", "unicorn"],
+    },
+  },
+  {
+    name: "Business Card Magnet",
+    slug: "business-card-magnet",
+    category: "business",
+    description: "Custom business magnet with your logo, phone number and contact details. A memorable alternative to paper business cards.",
+    basePrice: 2.90,
+    sku: "MAG-B2B",
+    stock: 5000,
+    images: ["https://placehold.co/800x800/f5f0eb/a0856c?text=Business+Magnet"],
+    minimumOrderQuantity: 50,
+    customizationOptions: {
+      upload: true,
+      text: true,
+      notes: true,
+      sizes: ["5×9 cm", "7×10 cm"],
+    },
+    bulkPricing: [
+      { min: 50, max: 99, unitPrice: 2.90 },
+      { min: 100, max: 249, unitPrice: 2.60 },
+      { min: 250, max: 499, unitPrice: 2.30 },
+      { min: 500, unitPrice: 1.99 },
+    ],
+  },
 ]);
-console.log("Seeded products"); await mongoose.disconnect();
+
+console.log("✓ Seeded 5 products");
+await mongoose.disconnect();

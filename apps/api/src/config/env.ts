@@ -6,8 +6,17 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   MONGODB_URI: z.string().min(1),
   WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
-  JWT_ACCESS_SECRET: z.string().min(16),
-  JWT_REFRESH_SECRET: z.string().min(16),
-  COOKIE_DOMAIN: z.string().optional()
+  CLERK_PUBLISHABLE_KEY: z.string().min(1),
+  CLERK_SECRET_KEY: z.string().min(1),
+  STRIPE_SECRET_KEY: z.string().min(1),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1),
+  CLOUDINARY_CLOUD_NAME: z.string().min(1),
+  CLOUDINARY_API_KEY: z.string().min(1),
+  CLOUDINARY_API_SECRET: z.string().min(1),
+  RESEND_API_KEY: z.string().min(1),
+  RESEND_FROM: z.string().default("onboarding@resend.dev"),
+  SHOP_OWNER_EMAIL: z.string().email(),
+  COOKIE_DOMAIN: z.string().optional(),
 });
+
 export const env = schema.parse(process.env);

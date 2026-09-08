@@ -1,7 +1,68 @@
-export type CreatePaymentInput = { orderId: string; amount: number; currency: string; returnUrl: string };
-export interface PaymentProvider { createPayment(input: CreatePaymentInput): Promise<{ paymentReference: string; redirectUrl?: string }>; verifyWebhook(payload: unknown, signature?: string): Promise<{ paymentReference: string; status: "paid" | "failed" }> }
-export class PlaceholderPaymentProvider implements PaymentProvider {
-  async createPayment() { throw new Error("Payment provider not configured. Connect a BLIK/card/Apple Pay capable provider."); }
-  async verifyWebhook() { throw new Error("Payment provider not configured."); }
+import Stripe from "stripe";
+import { env } from "../config/env.js";
+
+// ── Stripe client ──────────────────────────────────────────────────────────
+export const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
+  apiVersion: "2026-08-26.dahlia",
+});
+
+// ── Checkout session input ─────────────────────────────────────────────────
+export type CheckoutSessionInput = {
+  orderId: string;
+  orderNumber: string;
+  items: { name: string; quantity: number; unitPrice: number }[];
+  shipping: number;
+  customerEmail: string;
+  returnUrl: string;
+};
+
+// ── Create a Stripe Checkout Session ──────────────────────────────────────
+export async function createCheckoutSession(input: CheckoutSessionInput) {
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = input.items.map((item) => ({
+    price_data: {
+      currency: "pln",
+      product_data: { name: item.name },
+      unit_amount: Math.round(item.unitPrice * 100), // Stripe uses grosz (cents)
+    },
+    quantity: item.quantity,
+  }));
+
+  // Add shipping as a line item if applicable
+  if (input.shipping > 0) {
+    lineItems.push({
+      price_data: {
+        currency: "pln",
+        product_data: { name: "Shipping" },
+        unit_amount: Math.round(input.shipping * 100),
+      },
+      quantity: 1,
+    });
+  }
+
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    line_items: lineItems,
+    customer_email: input.customerEmail,
+    metadata: { orderId: input.orderId, orderNumber: input.orderNumber },
+    success_url: `${input.returnUrl}?status=success`,
+    cancel_url: `${input.returnUrl}?status=cancelled`,
+    payment_method_types: ["card", "blik", "p24"],
+  });
+
+  return session;
 }
-export const paymentProvider: PaymentProvider = new PlaceholderPaymentProvider();
+
+// ── Verify Stripe webhook signature ───────────────────────────────────────
+export function constructWebhookEvent(payload: Buffer, signature: string) {
+  return stripe.webhooks.constructEvent(payload, signature, env.STRIPE_WEBHOOK_SECRET);
+}
+
+// ── Legacy payment abstraction (kept for compatibility) ────────────────────
+export type CreatePaymentInput = {
+  orderId: string;
+  amount: number;
+  currency: string;
+  returnUrl: string;
+};
+
+export const stripeService = { createCheckoutSession, constructWebhookEvent };

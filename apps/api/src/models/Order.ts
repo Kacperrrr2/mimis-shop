@@ -4,7 +4,8 @@ const orderItem = new Schema({
   unitPrice: Number, customization: Schema.Types.Mixed
 }, { _id: false });
 const orderSchema = new Schema({
-  orderNumber: { type: String, unique: true, index: true }, userId: { type: Schema.Types.ObjectId, ref: "User", index: true },
+  orderNumber: { type: String, unique: true, index: true },
+  userId: { type: String, index: true }, // Clerk user ID (e.g. user_xxx)
   customer: Schema.Types.Mixed, items: [orderItem], shippingAddress: Schema.Types.Mixed, billingAddress: Schema.Types.Mixed,
   subtotal: Number, shipping: Number, discount: Number, tax: Number, total: Number, currency: { type: String, default: "PLN" },
   paymentStatus: { type: String, default: "pending", index: true }, paymentReference: String,

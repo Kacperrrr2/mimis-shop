@@ -1,16 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useAuth } from "@clerk/react";
 import { api } from "../lib/api";
 import { fetchProduct } from "../lib/mockApi";
 import { useCart } from "../context/CartContext";
+import SEO from "../components/SEO";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
 
 export default function Product() {
   const { slug } = useParams();
   const { add } = useCart();
+  const { getToken } = useAuth();
   const [qty, setQty] = useState(1);
+  const [designUrl, setDesignUrl] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const q = useQuery({
     queryKey: ["product", slug],
@@ -20,6 +28,39 @@ export default function Product() {
     enabled: !!slug,
   });
 
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadError("");
+    setUploading(true);
+
+    try {
+      const token = await getToken();
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch(`${API}/uploads/design`, {
+        method: "POST",
+        body: formData,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({ message: "Upload failed" }));
+        throw new Error(data.message);
+      }
+
+      const data = await res.json();
+      setDesignUrl(data.url);
+    } catch (err: any) {
+      setUploadError(err.message || "Upload failed. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   if (q.isLoading) return <div className="container py-16">Loading…</div>;
   if (!q.data) return <div className="container py-16">Product not found.</div>;
 
@@ -27,6 +68,13 @@ export default function Product() {
 
   return (
     <div className="container grid md:grid-cols-2 gap-12 py-14">
+      <SEO
+        title={p.name}
+        description={p.description ?? `${p.name} — personalized printing from ${p.basePrice.toFixed(2)} PLN.`}
+        image={p.images?.[0]}
+        url={`/product/${p.slug}`}
+        type="product"
+      />
       <div className="bg-sand aspect-square overflow-hidden">
         <img
           src={p.images?.[0]}
@@ -57,12 +105,46 @@ export default function Product() {
         </div>
 
         {p.customizationOptions?.upload && (
-          <div className="mt-6 p-4 border border-dashed border-stone-300 bg-white">
-            <b>Design upload</b>
-            <p className="text-sm text-muted mt-1">
-              File storage adapter is intentionally left provider-neutral in
-              this starter. Connect S3/R2/Cloudinary before production.
-            </p>
+          <div className="mt-6">
+            <label className="text-sm font-medium">Upload your design</label>
+            <div
+              className="mt-2 p-6 border-2 border-dashed border-stone-300 bg-white text-center cursor-pointer hover:border-stone-400 transition-colors"
+              onClick={() => fileRef.current?.click()}
+            >
+              {designUrl ? (
+                <div>
+                  <p className="text-sm text-green-700 font-medium">✓ Design uploaded</p>
+                  <img
+                    src={designUrl}
+                    alt="Your design"
+                    className="mt-3 max-h-32 mx-auto object-contain"
+                  />
+                  <button
+                    className="text-xs text-muted underline mt-2"
+                    onClick={(e) => { e.stopPropagation(); setDesignUrl(null); }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : uploading ? (
+                <p className="text-sm text-muted">Uploading…</p>
+              ) : (
+                <div>
+                  <p className="text-sm text-muted">Click to upload your design</p>
+                  <p className="text-xs text-muted mt-1">JPG, PNG, PDF — max 10MB</p>
+                </div>
+              )}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            {uploadError && (
+              <p className="text-sm text-red-600 mt-2">{uploadError}</p>
+            )}
           </div>
         )}
 
