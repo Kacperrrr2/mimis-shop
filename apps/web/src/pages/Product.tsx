@@ -74,12 +74,12 @@ export default function Product() {
       <SEO
         title={p.name}
         description={p.description ?? `${p.name} — ${t(tr.product.seoPriceSuffix)} ${p.basePrice.toFixed(2)} PLN.`}
-        image={p.images?.[0]}
+        image={p.images?.[p.images.length - 1]}
         url={`/product/${p.slug}`}
         type="product"
       />
       <div className="bg-sand aspect-square overflow-hidden">
-        <img src={p.images?.[0]} className="w-full h-full object-cover" alt={p.name} />
+        <img src={p.images?.[p.images.length - 1]} className="w-full h-full object-cover" alt={p.name} />
       </div>
 
       <div>
@@ -148,7 +148,7 @@ export default function Product() {
         <button
           className="btn btn-primary mt-8 w-full"
           onClick={() =>
-            add({ id: p._id, slug: p.slug, name: p.name, price: p.basePrice, image: p.images?.[0] }, qty)
+            add({ id: p._id, slug: p.slug, name: p.name, price: p.basePrice, image: p.images?.[p.images.length - 1] }, qty)
           }
         >
           {t(tr.product.addToCart)}

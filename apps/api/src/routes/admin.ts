@@ -115,6 +115,7 @@ router.patch("/products/:id", upload.single("image"), async (req, res, next) => 
     if (req.file) {
       const { url } = await uploadDesign(req.file.buffer, req.file.mimetype, req.file.originalname);
       update.$push = { images: url };
+      // Uploads are appended; the storefront uses the last image as the cover.
     }
 
     const product = await Product.findByIdAndUpdate(req.params.id, update, { new: true }).lean();

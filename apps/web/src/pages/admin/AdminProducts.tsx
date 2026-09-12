@@ -105,6 +105,8 @@ export default function AdminProducts() {
       }
 
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
       setShowForm(false);
     } catch (err: any) {
       setError(err.message || "Save failed");
@@ -142,8 +144,8 @@ export default function AdminProducts() {
             {data?.items.map((p) => (
               <tr key={p._id} className="hover:bg-stone-50">
                 <td className="px-4 py-3">
-                  {p.images?.[0] ? (
-                    <img src={p.images[0]} alt={p.name} className="w-12 h-12 object-cover" />
+                  {p.images?.[p.images.length - 1] ? (
+                    <img src={p.images[p.images.length - 1]} alt={p.name} className="w-12 h-12 object-cover" />
                   ) : (
                     <div className="w-12 h-12 bg-stone-100 flex items-center justify-center text-xs text-muted">
                       No img
