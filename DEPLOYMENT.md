@@ -4,8 +4,7 @@ Last reviewed: 12 September 2026.
 
 This guide describes the repository configuration and a repeatable deployment procedure.
 The owner confirms the live site and live admin login work. Hosting dashboards and deployed
-secrets have not been inspected. The frontend hosting provider and automatic-deployment trigger
-still need confirmation; the instructions below do not assume a particular provider.
+secrets have not been inspected. The frontend is hosted on Cloudflare Pages at https://mimis-shop.pages.dev. The updated frontend was verified after pushing to GitHub main; dashboard build/branch settings have not been inspected.
 
 ## Services and responsibilities
 
@@ -28,14 +27,14 @@ matched by Clerk user ID. Renaming the storefront does not rename Fly apps, doma
 
 | Setting | Current record |
 | --- | --- |
-| Frontend host and project | Awaiting owner confirmation |
-| Frontend deployment method / Git branch | Awaiting owner confirmation |
+| Frontend host and project | Cloudflare Pages: `mimis-shop`, https://mimis-shop.pages.dev |
+| Frontend deployment method / Git branch | GitHub `main` push was followed by the new live build; verify integration settings in Cloudflare |
 | Shop canonical URL in source | `https://mimishop.pl` — verify against hosting/DNS |
 | API Fly app | `mimi-shop-api` in repository configuration |
 | API base URL implied by app name | `https://mimi-shop-api.fly.dev/api/v1` — verify against deployed frontend settings |
 | Database provider / cluster / database name | Record non-secret identifiers after dashboard verification |
 | DNS provider | Awaiting confirmation |
-| Last deployed commit and date | Record after deployment |
+| Last deployed commit and date | Release `c5b23b8`, verified 12 September 2026: Fly API deployed and healthy; Pages serves updated branding, favicon, and admin fix |
 
 ## Which part needs deployment?
 
@@ -136,7 +135,7 @@ so a request after inactivity may include startup time. The configured VM has 25
 
 ## Deploy the frontend
 
-Exact provider buttons/commands await confirmation of the existing host. Use these project settings:
+The live frontend is https://mimis-shop.pages.dev on Cloudflare Pages. Open the existing `mimis-shop` Pages project in Cloudflare to inspect deployments and build settings. A push to GitHub `main` was followed by the updated live build. Use these repository-root build settings:
 
 | Build setting | Value |
 | --- | --- |
@@ -192,7 +191,17 @@ Do not run it against a database chosen by accident. No seed step is needed for 
 
 ## If a release needs to be rolled back
 
-Use the frontend host's previous-deployment restore feature once the provider is recorded.
+Use the Cloudflare Pages project's previous successful production deployment to roll back the frontend.
 For the API, redeploy a known-good commit from a separate clean checkout using its root Fly config;
 keep the current working directory intact. A code rollback does not undo database or secret changes.
 Recheck health, sign-in, and the affected workflow afterward.
+
+## Verification of release c5b23b8
+
+- Frontend and API production builds passed.
+- API Fly deployment completed; its health endpoint returned HTTP 200 with ok=true.
+- https://mimis-shop.pages.dev returned HTTP 200 and the MIMI Print Studio title.
+- The live JavaScript contains the language preference and admin access-error changes and targets the Fly API.
+- /favicon.svg returned SVG; /admin and /account returned the app HTML successfully.
+- Authenticated login and payment/email flows were not exercised.
+- mimishop.pl did not resolve during verification. Source canonical URLs still use that domain; update them to the intended public domain or configure that domain before relying on those metadata links.
