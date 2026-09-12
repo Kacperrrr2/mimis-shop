@@ -37,6 +37,7 @@ export default function Footer() {
           <b>{t(tr.footer.legal)}</b>
           <div className="text-muted leading-8 mt-2 flex flex-col">
             <Link to="/privacy" className="hover:text-stone-700">{t(tr.footer.privacyPolicy)}</Link>
+            <Link to="/cookies" className="hover:text-stone-700">{t(tr.footer.cookies)}</Link>
             <Link to="/terms" className="hover:text-stone-700">{t(tr.footer.termsConditions)}</Link>
             <Link to="/returns" className="hover:text-stone-700">{t(tr.footer.returnsPolicy)}</Link>
           </div>

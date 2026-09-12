@@ -1,6 +1,10 @@
 import SEO from "../components/SEO";
+import { useState } from "react";
 import { useLang } from "../context/LanguageContext";
 import tr from "../lib/translations";
+import { useUser } from "@clerk/react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useApi } from "../lib/api";
 
 function LegalLayout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -86,6 +90,24 @@ export function PrivacyPolicy() {
           {t(p.s6contact)}{" "}
           <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>.
         </p>
+      </Section>
+    </LegalLayout>
+  );
+}
+
+export function CookiePolicy() {
+  const { t } = useLang();
+  const p = tr.cookies;
+  return (
+    <LegalLayout title={t(p.title)}>
+      <SEO title={t(p.title)} url="/cookies" noIndex={true} />
+      <p className="text-muted leading-7">{t(p.intro)}</p>
+      <Section title={t(p.necessaryTitle)}><p>{t(p.necessary)}</p></Section>
+      <Section title={t(p.localTitle)}><p>{t(p.local)}</p></Section>
+      <Section title={t(p.noAdsTitle)}><p>{t(p.noAds)}</p></Section>
+      <Section title={t(p.rightsTitle)}>
+        <p>{t(p.rights)} <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>.</p>
+        <p>{t(p.updated)}</p>
       </Section>
     </LegalLayout>
   );
@@ -262,6 +284,16 @@ export function About() {
 export function Contact() {
   const { t } = useLang();
   const p = tr.contact;
+  const { isSignedIn } = useUser();
+  const authApi = useApi();
+  const [message, setMessage] = useState("");
+  const [category, setCategory] = useState("general");
+  const [orderId, setOrderId] = useState("");
+  const ordersQuery = useQuery<{ orders: { _id: string; orderNumber: string }[] }>({ queryKey: ["contact-orders"], queryFn: () => authApi("/contact/orders"), enabled: !!isSignedIn });
+  const sendMessage = useMutation({
+    mutationFn: () => authApi("/contact", { method: "POST", body: JSON.stringify({ body: message, category, orderId: orderId || undefined }) }),
+    onSuccess: () => { setMessage(""); setCategory("general"); setOrderId(""); },
+  });
 
   return (
     <div className="container py-16 max-w-3xl">
@@ -269,6 +301,7 @@ export function Contact() {
       <h1 className="serif text-5xl">{t(p.heading)}</h1>
       <p className="text-muted mt-6 leading-7">{t(p.sub)}</p>
       <div className="mt-8 space-y-3 text-sm">
+        <p><strong>{t(p.operatorTitle)}:</strong> {t(p.operatorDetails)}</p>
         <p>
           <strong>{t(p.emailLabel)}:</strong>{" "}
           <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>
@@ -280,6 +313,20 @@ export function Contact() {
         {t(p.bulkNote)}{" "}
         <a href="/business" className="underline">{t(p.bulkLink)}</a>.
       </p>
+      <section className="mt-12 border-t border-stone-200 pt-8">
+        <h2 className="text-xl font-semibold">{t(p.messageTitle)}</h2>
+        {isSignedIn ? (
+          <>
+            <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (message.trim()) sendMessage.mutate(); }}>
+              <label className="text-sm">{t(p.topicLabel)}<select className="mt-1 w-full border p-3 bg-white" value={category} onChange={(e) => setCategory(e.target.value)}><option value="general">{t(p.generalTopic)}</option><option value="pre-sale">{t(p.preSale)}</option><option value="shipping">{t(p.shipping)}</option><option value="delivery">{t(p.delivery)}</option><option value="payment">{t(p.payment)}</option><option value="return">{t(p.returnTopic)}</option><option value="refund">{t(p.refund)}</option></select></label>
+              <label className="text-sm">{t(p.orderLabel)}<select className="mt-1 w-full border p-3 bg-white" value={orderId} onChange={(e) => setOrderId(e.target.value)}><option value="">{t(p.noOrder)}</option>{ordersQuery.data?.orders.map((order) => <option key={order._id} value={order._id}>{order.orderNumber}</option>)}</select></label>
+              <textarea className="border p-3 bg-white min-h-28" value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t(p.messagePlaceholder)} required />
+              <button className="btn btn-primary self-start" disabled={sendMessage.isPending}>{sendMessage.isPending ? "…" : t(p.sendMessage)}</button>
+              {sendMessage.isSuccess && <p className="text-sm text-green-700">{t(p.messageSent)} <a href="/messages" className="underline">{t(p.viewMessages)}</a></p>}
+            </form>
+          </>
+        ) : <p className="text-sm text-muted mt-3"><a href="/account" className="underline">{t(tr.checkout.signIn)}</a>{" "}{t(p.signInToMessage)}</p>}
+      </section>
     </div>
   );
 }

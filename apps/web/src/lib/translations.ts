@@ -45,6 +45,7 @@ const t = {
     allRightsReserved: { en: "All rights reserved.", pl: "Wszelkie prawa zastrzeżone." },
     privacy: { en: "Privacy", pl: "Prywatność" },
     terms: { en: "Terms", pl: "Regulamin" },
+    cookies: { en: "Cookies", pl: "Cookies" },
   },
 
   // ── Home ──────────────────────────────────────────────────────────────────
@@ -304,6 +305,7 @@ const t = {
 
   // ── Static — Contact ──────────────────────────────────────────────────────
   contact: {
+    topicLabel: { en: "Topic", pl: "Temat" }, orderLabel: { en: "Order (optional)", pl: "Zamówienie (opcjonalnie)" }, noOrder: { en: "General inquiry (no order)", pl: "Zapytanie ogólne (bez zamówienia)" }, generalTopic: { en: "General inquiry", pl: "Zapytanie ogólne" }, preSale: { en: "Pre-sale", pl: "Przedsprzedaż" }, shipping: { en: "Shipping", pl: "Wysyłka" }, delivery: { en: "Delivery", pl: "Dostawa" }, payment: { en: "Payment", pl: "Płatność" }, returnTopic: { en: "Return", pl: "Zwrot" }, refund: { en: "Refund status", pl: "Status zwrotu pieniędzy" }, viewMessages: { en: "View messages", pl: "Zobacz wiadomości" }, messagesTitle: { en: "Messages", pl: "Wiadomości" }, noMessages: { en: "No messages yet.", pl: "Brak wiadomości." }, replyPlaceholder: { en: "Write a reply…", pl: "Napisz odpowiedź…" },
     seoTitle: { en: "Contact", pl: "Kontakt" },
     seoDesc: {
       en: "Get in touch with MIMI Print Studio. Questions about your order, bulk quotes or custom printing — we're here to help.",
@@ -319,11 +321,19 @@ const t = {
     responseValue: { en: "within 1 business day", pl: "w ciągu 1 dnia roboczego" },
     basedIn: { en: "Based in", pl: "Siedziba" },
     basedInValue: { en: "Poland", pl: "Polska" },
+    operatorTitle: { en: "Shop operator", pl: "Operator sklepu" },
+    operatorDetails: { en: "[Legal business name] · [Registered address] · NIP: [to be added] · REGON: [to be added] · Phone: [to be added]", pl: "[Pełna nazwa firmy] · [Adres siedziby] · NIP: [do uzupełnienia] · REGON: [do uzupełnienia] · Telefon: [do uzupełnienia]" },
     bulkNote: {
       en: "For bulk orders and business enquiries, use the",
       pl: "W sprawie zamówień hurtowych i zapytań firmowych skorzystaj z",
     },
     bulkLink: { en: "bulk quote form", pl: "formularza wyceny hurtowej" },
+    messageTitle: { en: "Contact us", pl: "Skontaktuj się z nami" },
+    messagePlaceholder: { en: "How can we help?", pl: "Jak możemy pomóc?" },
+    sendMessage: { en: "Send message", pl: "Wyślij wiadomość" },
+    conversationHistory: { en: "Conversation history", pl: "Historia rozmów" },
+    signInToMessage: { en: "Sign in to send a message and keep a conversation history.", pl: "Zaloguj się, aby wysłać wiadomość i zachować historię rozmowy." },
+    messageSent: { en: "Message sent.", pl: "Wiadomość wysłana." },
   },
 
   // ── Static — Privacy Policy ───────────────────────────────────────────────
@@ -453,13 +463,13 @@ const t = {
       en: [
         "All prices are in Polish Złoty (PLN) and include VAT where applicable",
         "Payment is processed securely by Stripe",
-        "We accept Visa, Mastercard, BLIK and other methods shown at checkout",
+        "We accept Visa, Mastercard, BLIK, Przelewy24 and other methods shown at checkout",
         "Your card is charged at the time of ordering",
       ],
       pl: [
         "Wszystkie ceny podane są w złotych polskich (PLN) i zawierają VAT tam, gdzie ma to zastosowanie",
         "Płatności są bezpiecznie obsługiwane przez Stripe",
-        "Przyjmujemy Visa, Mastercard, BLIK i inne metody dostępne przy kasie",
+        "Przyjmujemy Visa, Mastercard, BLIK, Przelewy24 i inne metody dostępne przy kasie",
         "Karta jest obciążana w momencie składania zamówienia",
       ],
     },
@@ -609,6 +619,22 @@ const t = {
       en: "and we will investigate with the courier.",
       pl: "a my wyjaśnimy sprawę z kurierem.",
     },
+  },
+  cookies: {
+    title: { en: "Cookie Policy", pl: "Polityka plików cookies" },
+    intro: { en: "This policy explains how MIMI Print Studio uses cookies and similar technologies on this website. It applies to visitors in the European Union, including Poland.", pl: "Niniejsza polityka wyjaśnia, jak MIMI Print Studio wykorzystuje pliki cookies i podobne technologie w tym serwisie. Dotyczy osób odwiedzających stronę w Unii Europejskiej, w tym w Polsce." },
+    necessaryTitle: { en: "Necessary technologies", pl: "Niezbędne technologie" },
+    necessary: { en: "Authentication and security cookies supplied by Clerk keep signed-in sessions secure. They are necessary for account access, checkout, and admin access.", pl: "Pliki cookies uwierzytelniające i bezpieczeństwa dostarczane przez Clerk zabezpieczają zalogowaną sesję. Są niezbędne do korzystania z konta, składania zamówień i panelu administratora." },
+    localTitle: { en: "Local storage", pl: "Pamięć lokalna" },
+    local: { en: "The shop stores cart contents in your browser's local storage and stores your language choice under mimi-lang. Local storage is not a cookie and can be cleared in your browser settings.", pl: "Sklep zapisuje zawartość koszyka w pamięci lokalnej przeglądarki oraz wybrany język pod kluczem mimi-lang. Pamięć lokalna nie jest plikiem cookie i można ją usunąć w ustawieniach przeglądarki." },
+    noAdsTitle: { en: "No advertising or analytics cookies", pl: "Brak cookies reklamowych i analitycznych" },
+    noAds: { en: "We do not currently use advertising, profiling, or analytics cookies. If this changes, we will update this policy and request consent before using non-essential technologies where required by EU and Polish law.", pl: "Obecnie nie używamy reklamowych plików cookies, profilowania ani cookies analitycznych. Jeśli to się zmieni, zaktualizujemy tę politykę i w razie wymogu prawa uzyskamy zgodę przed użyciem technologii niekoniecznych." },
+    rightsTitle: { en: "Your choices and rights", pl: "Twoje wybory i prawa" },
+    rights: { en: "You can block or delete cookies in your browser. Blocking necessary authentication cookies may prevent login, checkout, or admin features from working. Contact us at", pl: "Możesz zablokować lub usunąć pliki cookies w przeglądarce. Zablokowanie niezbędnych cookies może uniemożliwić logowanie, zamówienia lub panel administratora. Skontaktuj się z nami pod adresem" },
+    updated: { en: "Last updated: September 2026.", pl: "Ostatnia aktualizacja: wrzesień 2026." },
+    banner: { en: "We use necessary cookies for secure sign-in and site functionality.", pl: "Używamy niezbędnych plików cookies do bezpiecznego logowania i działania serwisu." },
+    learnMore: { en: "Learn more", pl: "Dowiedz się więcej" },
+    accept: { en: "OK", pl: "OK" },
   },
 } as const;
 

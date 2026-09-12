@@ -14,7 +14,8 @@ import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import Business from "./pages/Business";
 import Account from "./pages/Account";
-import { About, Contact, PrivacyPolicy, TermsAndConditions, ReturnsPolicy, ShippingPolicy } from "./pages/Static";
+import Messages from "./pages/Messages";
+import { About, Contact, PrivacyPolicy, CookiePolicy, TermsAndConditions, ReturnsPolicy, ShippingPolicy } from "./pages/Static";
 import { CartProvider } from "./context/CartContext";
 import { LangProvider } from "./context/LanguageContext";
 import AdminLayout from "./pages/admin/AdminLayout";
@@ -44,9 +45,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="/business" element={<Business />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/orders" element={<Account />} />
+                <Route path="/messages" element={<Messages />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/cookies" element={<CookiePolicy />} />
                 <Route path="/terms" element={<TermsAndConditions />} />
                 <Route path="/returns" element={<ReturnsPolicy />} />
                 <Route path="/shipping" element={<ShippingPolicy />} />

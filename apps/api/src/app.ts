@@ -16,6 +16,7 @@ import paymentRoutes from "./routes/payments.js";
 import adminRoutes from "./routes/admin.js";
 import uploadRoutes from "./routes/uploads.js";
 import healthRoutes from "./routes/health.js";
+import contactRoutes from "./routes/contact.js";
 
 export const app = express();
 
@@ -37,6 +38,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/bulk-quotes", quoteRoutes);
+app.use("/api/v1/contact", contactRoutes);
 app.use("/api/v1/payments", paymentRoutes);
 app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1/admin", adminRoutes);

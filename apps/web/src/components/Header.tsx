@@ -85,6 +85,7 @@ export default function Header() {
                 {accountOpen && (
                   <div className="absolute right-0 top-8 z-40 w-48 border border-stone-200 bg-white py-2 shadow-lg text-sm">
                     <Link className="block px-4 py-2 hover:bg-stone-50" to="/orders" onClick={() => setAccountOpen(false)}>{t(tr.header.myOrders)}</Link>
+                    <Link className="block px-4 py-2 hover:bg-stone-50" to="/messages" onClick={() => setAccountOpen(false)}>Messages</Link>
                     <Link className="block px-4 py-2 hover:bg-stone-50" to="/account" onClick={() => setAccountOpen(false)}>{t(tr.header.myAccount)}</Link>
                     <button className="block w-full text-left px-4 py-2 hover:bg-stone-50" onClick={() => signOut()}>{t(tr.header.logOut)}</button>
                   </div>
@@ -137,6 +138,7 @@ export default function Header() {
             {isSignedIn && (
               <div className="border-t border-stone-100 pt-3 flex flex-col gap-3">
                 <Link to="/orders" onClick={handleNav}>{t(tr.header.myOrders)}</Link>
+                <Link to="/messages" onClick={handleNav}>Messages</Link>
                 <Link to="/account" onClick={handleNav}>{t(tr.header.myAccount)}</Link>
                 <button className="text-left" onClick={() => { signOut(); handleNav(); }}>{t(tr.header.logOut)}</button>
               </div>
