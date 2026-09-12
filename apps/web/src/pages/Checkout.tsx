@@ -4,6 +4,8 @@ import { useUser } from "@clerk/react";
 import { useCart } from "../context/CartContext";
 import { useApi } from "../lib/api";
 import SEO from "../components/SEO";
+import { useLang } from "../context/LanguageContext";
+import tr from "../lib/translations";
 
 type OrderResponse = {
   orderId: string;
@@ -16,6 +18,7 @@ export default function Checkout() {
   const { isSignedIn, user } = useUser();
   const navigate = useNavigate();
   const authApi = useApi();
+  const { t } = useLang();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -32,12 +35,11 @@ export default function Checkout() {
     }
 
     if (items.length === 0) {
-      setError("Your cart is empty.");
+      setError(t(tr.checkout.errorEmpty));
       return;
     }
 
     const f = new FormData(e.currentTarget);
-
     setLoading(true);
     setError("");
 
@@ -45,10 +47,7 @@ export default function Checkout() {
       const result = await authApi<OrderResponse>("/orders", {
         method: "POST",
         body: JSON.stringify({
-          items: items.map((i) => ({
-            productId: i.id,
-            quantity: i.quantity,
-          })),
+          items: items.map((i) => ({ productId: i.id, quantity: i.quantity })),
           customer: {
             email: f.get("email") as string,
             name: `${f.get("firstName")} ${f.get("lastName")}`,
@@ -65,11 +64,10 @@ export default function Checkout() {
         }),
       });
 
-      // Clear cart then redirect to Stripe Checkout
       clear();
       window.location.href = result.checkoutUrl;
     } catch (err: any) {
-      setError(err.message || "Something went wrong. Please try again.");
+      setError(err.message || t(tr.checkout.errorGeneric));
     } finally {
       setLoading(false);
     }
@@ -78,10 +76,10 @@ export default function Checkout() {
   if (items.length === 0) {
     return (
       <div className="container py-12 max-w-3xl">
-        <h1 className="serif text-5xl">Checkout</h1>
-        <p className="text-muted mt-4">Your cart is empty.</p>
+        <h1 className="serif text-5xl">{t(tr.checkout.heading)}</h1>
+        <p className="text-muted mt-4">{t(tr.checkout.emptyCart)}</p>
         <a href="/shop" className="btn btn-primary mt-6 inline-block">
-          Back to shop
+          {t(tr.checkout.backToShop)}
         </a>
       </div>
     );
@@ -89,35 +87,34 @@ export default function Checkout() {
 
   return (
     <div className="container py-12 max-w-3xl">
-      <SEO title="Checkout" url="/checkout" noIndex={true} />
-      <h1 className="serif text-5xl">Checkout</h1>
+      <SEO title={t(tr.checkout.heading)} url="/checkout" noIndex={true} />
+      <h1 className="serif text-5xl">{t(tr.checkout.heading)}</h1>
 
       {!isSignedIn && (
         <div className="mt-4 p-4 bg-amber-50 border border-amber-200 text-sm">
           <a href="/account" className="underline font-medium">
-            Sign in
+            {t(tr.checkout.signIn)}
           </a>{" "}
-          to save your order history. You can also continue as a guest.
+          {t(tr.checkout.signInPrompt)}
         </div>
       )}
 
       <form onSubmit={handleSubmit}>
-        {/* Contact & shipping */}
         <section className="mt-8">
-          <h2 className="text-lg font-semibold mb-4">Shipping details</h2>
+          <h2 className="text-lg font-semibold mb-4">{t(tr.checkout.shippingDetails)}</h2>
           <div className="grid md:grid-cols-2 gap-4">
             <input
               required
               name="firstName"
               className="border p-3 bg-white"
-              placeholder="First name"
+              placeholder={t(tr.checkout.firstName)}
               defaultValue={user?.firstName ?? ""}
             />
             <input
               required
               name="lastName"
               className="border p-3 bg-white"
-              placeholder="Last name"
+              placeholder={t(tr.checkout.lastName)}
               defaultValue={user?.lastName ?? ""}
             />
             <input
@@ -125,39 +122,38 @@ export default function Checkout() {
               type="email"
               name="email"
               className="border p-3 bg-white md:col-span-2"
-              placeholder="Email"
+              placeholder={t(tr.checkout.email)}
               defaultValue={user?.primaryEmailAddress?.emailAddress ?? ""}
             />
             <input
               required
               name="street"
               className="border p-3 bg-white md:col-span-2"
-              placeholder="Street and number"
+              placeholder={t(tr.checkout.street)}
             />
             <input
               required
               name="postalCode"
               className="border p-3 bg-white"
-              placeholder="Postal code"
+              placeholder={t(tr.checkout.postalCode)}
             />
             <input
               required
               name="city"
               className="border p-3 bg-white"
-              placeholder="City"
+              placeholder={t(tr.checkout.city)}
             />
             <textarea
               name="notes"
               className="border p-3 bg-white md:col-span-2"
-              placeholder="Order notes (optional)"
+              placeholder={t(tr.checkout.notes)}
               rows={2}
             />
           </div>
         </section>
 
-        {/* Order summary */}
         <section className="card p-6 mt-8">
-          <h2 className="text-lg font-semibold mb-4">Order summary</h2>
+          <h2 className="text-lg font-semibold mb-4">{t(tr.checkout.orderSummary)}</h2>
 
           <ul className="divide-y divide-stone-100 text-sm">
             {items.map((item) => (
@@ -173,33 +169,31 @@ export default function Checkout() {
 
           <div className="mt-4 pt-4 border-t border-stone-200 space-y-1 text-sm">
             <div className="flex justify-between text-muted">
-              <span>Subtotal</span>
+              <span>{t(tr.checkout.subtotal)}</span>
               <span>{total.toFixed(2)} PLN</span>
             </div>
             <div className="flex justify-between text-muted">
-              <span>Shipping</span>
-              <span>{shipping === 0 ? "Free" : `${shipping.toFixed(2)} PLN`}</span>
+              <span>{t(tr.checkout.shipping)}</span>
+              <span>{shipping === 0 ? t(tr.checkout.shippingFree) : `${shipping.toFixed(2)} PLN`}</span>
             </div>
             <div className="flex justify-between text-xl font-semibold pt-2">
-              <span>Total</span>
+              <span>{t(tr.checkout.total)}</span>
               <span>{orderTotal.toFixed(2)} PLN</span>
             </div>
           </div>
 
-          {error && (
-            <p className="mt-4 text-sm text-red-600">{error}</p>
-          )}
+          {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
             className="btn btn-primary w-full mt-6 disabled:opacity-50"
           >
-            {loading ? "Creating order…" : "CONTINUE TO PAYMENT"}
+            {loading ? t(tr.checkout.creating) : t(tr.checkout.continueToPayment)}
           </button>
 
           <p className="text-xs text-muted text-center mt-3">
-            You will be redirected to Stripe's secure payment page.
+            {t(tr.checkout.stripeNote)}
           </p>
         </section>
       </form>

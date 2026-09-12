@@ -3,6 +3,8 @@ import { api } from "../lib/api";
 import { fetchProducts } from "../lib/mockApi";
 import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
+import { useLang } from "../context/LanguageContext";
+import tr from "../lib/translations";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
@@ -16,6 +18,8 @@ type Product = {
 };
 
 export default function Shop() {
+  const { t } = useLang();
+
   const q = useQuery<{ items: Product[] }>({
     queryKey: ["products"],
     queryFn: USE_MOCK
@@ -26,26 +30,22 @@ export default function Shop() {
   return (
     <div className="container py-12">
       <SEO
-        title="Shop — Personalized Products"
-        description="Browse our full range of personalized magnets, tote bags and creative kits. Custom printing for every occasion."
+        title={t(tr.shop.seoTitle)}
+        description={t(tr.shop.seoDesc)}
         url="/shop"
       />
       <div className="flex justify-between items-end">
         <div>
           <div className="text-xs uppercase tracking-[.2em] text-muted">
-            MIMI SHOP
+            {t(tr.shop.label)}
           </div>
-          <h1 className="serif text-5xl mt-2">Personalized products</h1>
+          <h1 className="serif text-5xl mt-2">{t(tr.shop.heading)}</h1>
         </div>
-        <span className="text-sm text-muted">Lightweight catalogue · bulk-ready</span>
+        <span className="text-sm text-muted">{t(tr.shop.subheading)}</span>
       </div>
 
-      {q.isLoading && <p className="mt-10">Loading products…</p>}
-      {q.error && (
-        <p className="mt-10">
-          Could not load products. Start the API and seed MongoDB.
-        </p>
-      )}
+      {q.isLoading && <p className="mt-10">{t(tr.shop.loading)}</p>}
+      {q.error && <p className="mt-10">{t(tr.shop.error)}</p>}
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-10">
         {q.data?.items.map((p) => (

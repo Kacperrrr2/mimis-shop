@@ -75,7 +75,7 @@ export async function sendOrderConfirmation(order: OrderEmailData) {
           If you have any questions, reply to this email.
         </p>
 
-        <p style="margin:24px 0 0;font-size:13px;color:#8a7968">— MIMI Made for You</p>
+        <p style="margin:24px 0 0;font-size:13px;color:#8a7968">— MIMI Print Studio</p>
       </div>
     </body>
     </html>

@@ -1,20 +1,23 @@
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import SEO from "../components/SEO";
+import { useLang } from "../context/LanguageContext";
+import tr from "../lib/translations";
 
 export default function Cart() {
   const { items, total, remove, setQty } = useCart();
+  const { t } = useLang();
 
   return (
     <div className="container py-12">
-      <SEO title="Your Cart" url="/cart" noIndex={true} />
-      <h1 className="serif text-5xl">Your cart</h1>
+      <SEO title={t(tr.cart.seoTitle)} url="/cart" noIndex={true} />
+      <h1 className="serif text-5xl">{t(tr.cart.heading)}</h1>
 
       {!items.length ? (
         <p className="mt-8">
-          Your cart is empty.{" "}
+          {t(tr.cart.empty)}{" "}
           <Link className="underline" to="/shop">
-            Browse products
+            {t(tr.cart.browseProducts)}
           </Link>
           .
         </p>
@@ -26,7 +29,7 @@ export default function Cart() {
                 <img src={i.image} className="w-24 h-24 object-cover bg-sand" alt={i.name} />
                 <div className="flex-1">
                   <h3 className="serif text-xl">{i.name}</h3>
-                  <p className="text-sm text-muted">{i.price.toFixed(2)} PLN each</p>
+                  <p className="text-sm text-muted">{i.price.toFixed(2)} {t(tr.cart.each)}</p>
                   <input
                     className="mt-3 w-20 border p-2"
                     type="number"
@@ -36,20 +39,20 @@ export default function Cart() {
                   />
                 </div>
                 <button className="text-sm underline" onClick={() => remove(i.id)}>
-                  Remove
+                  {t(tr.cart.remove)}
                 </button>
               </div>
             ))}
           </div>
 
           <aside className="card p-6 h-fit">
-            <h2 className="serif text-2xl">Summary</h2>
+            <h2 className="serif text-2xl">{t(tr.cart.summary)}</h2>
             <div className="flex justify-between mt-5">
-              <span>Total</span>
+              <span>{t(tr.cart.total)}</span>
               <b>{total.toFixed(2)} PLN</b>
             </div>
             <Link to="/checkout" className="btn btn-primary w-full mt-6">
-              CHECKOUT
+              {t(tr.cart.checkout)}
             </Link>
           </aside>
         </div>

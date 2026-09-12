@@ -1,4 +1,6 @@
 import SEO from "../components/SEO";
+import { useLang } from "../context/LanguageContext";
+import tr from "../lib/translations";
 
 function LegalLayout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -20,75 +22,70 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 // ── Privacy Policy ─────────────────────────────────────────────────────────
 export function PrivacyPolicy() {
+  const { t, lang } = useLang();
+  const p = tr.privacy;
+
   return (
-    <LegalLayout title="Privacy Policy">
-      <SEO title="Privacy Policy" url="/privacy" noIndex={true} />
-      <p className="text-muted leading-7">
-        Last updated: September 2026. This policy explains what personal data MIMI Made for You
-        ("we", "us") collects, why we collect it, and your rights under the GDPR.
-      </p>
+    <LegalLayout title={t(p.title)}>
+      <SEO title={t(p.title)} url="/privacy" noIndex={true} />
+      <p className="text-muted leading-7">{t(p.intro)}</p>
 
-      <Section title="1. Who we are">
-        <p>
-          MIMI Made for You is a personalized printing business operating in Poland.
-          We are the data controller for personal data collected through this website.
-        </p>
-        <p>Contact: <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a></p>
+      <Section title={t(p.s1title)}>
+        <p>{t(p.s1p1)}</p>
+        <p>{t(p.s1contact)}: <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a></p>
       </Section>
 
-      <Section title="2. What data we collect">
-        <p>We collect the following personal data:</p>
+      <Section title={t(p.s2title)}>
+        <p>{t(p.s2intro)}</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Name and email address (when you register or place an order)</li>
-          <li>Shipping address (when you place an order)</li>
-          <li>Order history and payment status</li>
-          <li>Design files you upload for custom orders</li>
-          <li>IP address and browser information (collected automatically)</li>
+          {p.s2items[lang].map((item, i) => <li key={i}>{item}</li>)}
+        </ul>
+        <p>{t(p.s2stripe)}</p>
+      </Section>
+
+      <Section title={t(p.s3title)}>
+        <ul className="list-disc pl-5 space-y-1">
+          {p.s3items[lang].map(([bold, rest], i) => (
+            <li key={i}><strong>{bold}</strong> — {rest}</li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={t(p.s4title)}>
+        <ul className="list-disc pl-5 space-y-1">
+          {p.s4items[lang].map((item, i) => <li key={i}>{item}</li>)}
+        </ul>
+      </Section>
+
+      <Section title={t(p.s5title)}>
+        <ul className="list-disc pl-5 space-y-1">
+          {p.s5items[lang].map(([bold, rest], i) => (
+            <li key={i}>{bold ? <><strong>{bold}</strong> — {rest}</> : rest}</li>
+          ))}
+        </ul>
+        <p>{t(p.s5noSell)}</p>
+      </Section>
+
+      <Section title={t(p.s6title)}>
+        <p>{t(p.s6intro)}</p>
+        <ul className="list-disc pl-5 space-y-1">
+          {p.s6items[lang].map((item, i) =>
+            i === p.s6items[lang].length - 1 ? (
+              <li key={i}>
+                {item}{" "}
+                <a href="https://uodo.gov.pl" className="underline" target="_blank" rel="noreferrer">
+                  uodo.gov.pl
+                </a>
+              </li>
+            ) : (
+              <li key={i}>{item}</li>
+            )
+          )}
         </ul>
         <p>
-          We do <strong>not</strong> store payment card numbers or CVV codes.
-          All payment processing is handled by Stripe, who are an independent data controller.
+          {t(p.s6contact)}{" "}
+          <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>.
         </p>
-      </Section>
-
-      <Section title="3. Why we collect it (legal basis)">
-        <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Contract performance</strong> — to process and deliver your order</li>
-          <li><strong>Legal obligation</strong> — to comply with tax and accounting laws</li>
-          <li><strong>Legitimate interest</strong> — to improve our service and prevent fraud</li>
-        </ul>
-      </Section>
-
-      <Section title="4. How long we keep it">
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Order data: 5 years (required by Polish tax law)</li>
-          <li>Account data: until you delete your account</li>
-          <li>Design uploads: 90 days after order completion</li>
-        </ul>
-      </Section>
-
-      <Section title="5. Who we share it with">
-        <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Stripe</strong> — payment processing</li>
-          <li><strong>Clerk</strong> — authentication and account management</li>
-          <li><strong>MongoDB Atlas</strong> — database hosting (EU region)</li>
-          <li><strong>Cloudinary</strong> — image storage</li>
-          <li>Shipping carriers — to deliver your order</li>
-        </ul>
-        <p>We do not sell your personal data to third parties.</p>
-      </Section>
-
-      <Section title="6. Your rights (GDPR)">
-        <p>Under the GDPR you have the right to:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Access the personal data we hold about you</li>
-          <li>Correct inaccurate data</li>
-          <li>Request deletion of your data ("right to be forgotten")</li>
-          <li>Object to or restrict processing</li>
-          <li>Data portability</li>
-          <li>Lodge a complaint with the Polish DPA (UODO): <a href="https://uodo.gov.pl" className="underline" target="_blank" rel="noreferrer">uodo.gov.pl</a></li>
-        </ul>
-        <p>To exercise your rights, contact us at <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>.</p>
       </Section>
     </LegalLayout>
   );
@@ -96,94 +93,66 @@ export function PrivacyPolicy() {
 
 // ── Terms & Conditions ─────────────────────────────────────────────────────
 export function TermsAndConditions() {
+  const { t, lang } = useLang();
+  const p = tr.terms;
+
   return (
-    <LegalLayout title="Terms & Conditions">
-      <SEO title="Terms & Conditions" url="/terms" noIndex={true} />
-      <p className="text-muted leading-7">
-        Last updated: September 2026. These terms govern purchases made through mimishop.pl
-        ("the website") operated by MIMI Made for You.
-      </p>
+    <LegalLayout title={t(p.title)}>
+      <SEO title={t(p.title)} url="/terms" noIndex={true} />
+      <p className="text-muted leading-7">{t(p.intro)}</p>
 
-      <Section title="1. About us">
+      <Section title={t(p.s1title)}>
         <p>
-          MIMI Made for You is a personalized printing business based in Poland.
-          Contact: <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>
+          {t(p.s1p)}{" "}
+          {t(tr.privacy.s1contact)}: <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>
         </p>
       </Section>
 
-      <Section title="2. Orders and contract">
-        <p>
-          By placing an order you make an offer to purchase. The contract is formed when
-          we send you an order confirmation email. We reserve the right to refuse or cancel
-          orders at our discretion (e.g. if a product is unavailable or a pricing error occurred).
-        </p>
+      <Section title={t(p.s2title)}>
+        <p>{t(p.s2p)}</p>
       </Section>
 
-      <Section title="3. Prices and payment">
+      <Section title={t(p.s3title)}>
         <ul className="list-disc pl-5 space-y-1">
-          <li>All prices are in Polish Złoty (PLN) and include VAT where applicable</li>
-          <li>Payment is processed securely by Stripe</li>
-          <li>We accept Visa, Mastercard, BLIK and other methods shown at checkout</li>
-          <li>Your card is charged at the time of ordering</li>
+          {p.s3items[lang].map((item, i) => <li key={i}>{item}</li>)}
         </ul>
       </Section>
 
-      <Section title="4. Shipping and delivery">
+      <Section title={t(p.s4title)}>
         <ul className="list-disc pl-5 space-y-1">
-          <li>We ship within Poland and selected EU countries</li>
-          <li>Estimated delivery time: 3–7 business days after production</li>
-          <li>Production time for custom orders: 1–3 business days</li>
-          <li>Free shipping on orders over 150 PLN</li>
+          {p.s4items[lang].map((item, i) => <li key={i}>{item}</li>)}
         </ul>
+        <p>{t(p.s4note)}</p>
+      </Section>
+
+      <Section title={t(p.s5title)}>
+        <p>{t(p.s5p1)}</p>
+        <p>{t(p.s5p2)}</p>
+      </Section>
+
+      <Section title={t(p.s6title)}>
+        <p>{t(p.s6p1)}</p>
         <p>
-          Delivery times are estimates and may vary. We are not responsible for delays
-          caused by the courier or customs.
+          {t(p.s6p2)}{" "}
+          <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>{" "}
+          {t(p.s6p2b)}
         </p>
       </Section>
 
-      <Section title="5. Custom and personalized products">
-        <p>
-          Products made to your personal specification (with your uploaded design or custom text)
-          are exempt from the standard 14-day return right under Polish consumer law
-          (Art. 38(3) of the Consumer Rights Act), unless the product is defective.
-        </p>
-        <p>
-          Please review your design carefully before ordering. We are not responsible for
-          errors in designs you submit.
-        </p>
+      <Section title={t(p.s7title)}>
+        <p>{t(p.s7p)}</p>
       </Section>
 
-      <Section title="6. Returns and cancellations">
-        <p>
-          For non-personalized products, you have the right to withdraw from the contract
-          within 14 days of receiving the goods, without giving any reason (EU Consumer Rights Directive).
-        </p>
-        <p>
-          To exercise this right, contact us at <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a> within 14 days of delivery.
-          Return shipping costs are borne by the customer unless the product is defective.
-        </p>
+      <Section title={t(p.s8title)}>
+        <p>{t(p.s8p)}</p>
       </Section>
 
-      <Section title="7. Defective products">
+      <Section title={t(p.s9title)}>
         <p>
-          If you receive a defective or incorrect product, contact us within 14 days with
-          a photo of the issue. We will replace the product or issue a full refund at no cost to you.
-        </p>
-      </Section>
-
-      <Section title="8. Intellectual property">
-        <p>
-          By uploading a design you confirm you own the rights to it or have permission to use it.
-          You grant us a limited licence to reproduce it solely for fulfilling your order.
-          We are not responsible for copyright infringement in designs you submit.
-        </p>
-      </Section>
-
-      <Section title="9. Governing law">
-        <p>
-          These terms are governed by Polish law. Any disputes will be subject to
-          the jurisdiction of Polish courts. EU consumers may also use the Online Dispute
-          Resolution platform: <a href="https://ec.europa.eu/consumers/odr" className="underline" target="_blank" rel="noreferrer">ec.europa.eu/consumers/odr</a>
+          {t(p.s9p)}{" "}
+          <a href="https://ec.europa.eu/consumers/odr" className="underline" target="_blank" rel="noreferrer">
+            ec.europa.eu/consumers/odr
+          </a>
         </p>
       </Section>
     </LegalLayout>
@@ -192,55 +161,40 @@ export function TermsAndConditions() {
 
 // ── Returns Policy ─────────────────────────────────────────────────────────
 export function ReturnsPolicy() {
+  const { t, lang } = useLang();
+  const p = tr.returns;
+
   return (
-    <LegalLayout title="Returns & Refunds">
-      <SEO title="Returns & Refunds" url="/returns" noIndex={true} />
-      <p className="text-muted leading-7">
-        We want you to be happy with your order. Here's everything you need to know
-        about returns, refunds and complaints.
-      </p>
+    <LegalLayout title={t(p.title)}>
+      <SEO title={t(p.title)} url="/returns" noIndex={true} />
+      <p className="text-muted leading-7">{t(p.intro)}</p>
 
-      <Section title="Standard (non-personalized) products">
+      <Section title={t(p.s1title)}>
+        <p>{t(p.s1p1)}</p>
         <p>
-          You have <strong>14 days</strong> from the date of delivery to return any non-personalized
-          product for any reason. The product must be unused and in its original condition.
+          {t(p.s1p2)}{" "}
+          <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>{" "}
+          {t(p.s1p2b)}
         </p>
-        <p>
-          To start a return, email us at <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a> with
-          your order number. We will provide return instructions within 2 business days.
-        </p>
-        <p>Return shipping costs are the customer's responsibility unless the product is defective.</p>
-        <p>Refunds are processed within 14 days of receiving the returned item.</p>
+        <p>{t(p.s1p3)}</p>
+        <p>{t(p.s1p4)}</p>
       </Section>
 
-      <Section title="Personalized and custom products">
-        <p>
-          Products made to your personal specification (custom text, uploaded design) cannot be
-          returned unless they are defective or incorrect, as permitted by Polish consumer law.
-        </p>
-        <p>
-          Please double-check your design and details before placing your order.
-        </p>
+      <Section title={t(p.s2title)}>
+        <p>{t(p.s2p1)}</p>
+        <p>{t(p.s2p2)}</p>
       </Section>
 
-      <Section title="Defective or incorrect items">
-        <p>
-          If your order arrives damaged, defective, or different from what you ordered:
-        </p>
+      <Section title={t(p.s3title)}>
+        <p>{t(p.s3intro)}</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Contact us within <strong>14 days</strong> of receiving the order</li>
-          <li>Include your order number and a clear photo of the issue</li>
-          <li>We will send a replacement or issue a full refund — your choice</li>
-          <li>You do not need to return the defective item</li>
+          {p.s3items[lang].map((item, i) => <li key={i}>{item}</li>)}
         </ul>
-        <p>Contact: <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a></p>
+        <p>{tr.privacy.s1contact[lang]}: <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a></p>
       </Section>
 
-      <Section title="Refund processing">
-        <p>
-          Refunds are issued to the original payment method within 5–14 business days,
-          depending on your bank or card provider.
-        </p>
+      <Section title={t(p.s4title)}>
+        <p>{t(p.s4p)}</p>
       </Section>
     </LegalLayout>
   );
@@ -248,87 +202,83 @@ export function ReturnsPolicy() {
 
 // ── Shipping Policy ────────────────────────────────────────────────────────
 export function ShippingPolicy() {
+  const { t } = useLang();
+  const p = tr.shipping;
+
   return (
-    <LegalLayout title="Shipping & Delivery">
-      <SEO title="Shipping & Delivery" url="/shipping" noIndex={true} />
-      <Section title="Processing time">
-        <p>
-          Custom orders are produced within <strong>1–3 business days</strong> after payment confirmation.
-          Standard (non-personalized) items are dispatched within 1 business day.
-        </p>
+    <LegalLayout title={t(p.title)}>
+      <SEO title={t(p.title)} url="/shipping" noIndex={true} />
+
+      <Section title={t(p.s1title)}>
+        <p>{t(p.s1p)}</p>
       </Section>
 
-      <Section title="Delivery times (estimate)">
+      <Section title={t(p.s2title)}>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Poland:</strong> 2–4 business days</li>
-          <li><strong>EU countries:</strong> 5–10 business days</li>
+          <li><strong>{t(p.s2poland)}</strong> {t(p.s2polandVal)}</li>
+          <li><strong>{t(p.s2eu)}</strong> {t(p.s2euVal)}</li>
         </ul>
-        <p>These are estimates. Actual delivery may vary due to courier delays or busy periods.</p>
+        <p>{t(p.s2note)}</p>
       </Section>
 
-      <Section title="Shipping costs">
+      <Section title={t(p.s3title)}>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Orders under 150 PLN: 12.99 PLN</li>
-          <li>Orders 150 PLN and above: <strong>Free shipping</strong></li>
+          <li>{t(p.s3item1)}</li>
+          <li>{t(p.s3item2)}</li>
         </ul>
       </Section>
 
-      <Section title="Tracking">
-        <p>
-          Once your order is shipped, you will receive a tracking number by email.
-          You can use it to track your parcel on the courier's website.
-        </p>
+      <Section title={t(p.s4title)}>
+        <p>{t(p.s4p)}</p>
       </Section>
 
-      <Section title="Issues with delivery">
+      <Section title={t(p.s5title)}>
         <p>
-          If your parcel is lost or significantly delayed, contact us at{" "}
-          <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a> and
-          we will investigate with the courier.
+          {t(p.s5p)}{" "}
+          <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>{" "}
+          {t(p.s5p2)}
         </p>
       </Section>
     </LegalLayout>
   );
 }
 
-// ── About & Contact ────────────────────────────────────────────────────────
+// ── About ──────────────────────────────────────────────────────────────────
 export function About() {
+  const { t } = useLang();
+  const p = tr.about;
+
   return (
     <div className="container py-16 max-w-3xl">
-      <SEO title="About Us" description="MIMI Made for You — a small Polish personalized-gifts brand creating custom magnets, tote bags and creative kits for meaningful moments." url="/about" />
-      <h1 className="serif text-5xl">About MIMI</h1>
-      <p className="text-muted leading-8 mt-6">
-        MIMI Made for You is a small Polish personalized-gifts brand built around thoughtful
-        design and meaningful moments. We create custom magnets, tote bags and creative kits
-        for individuals, families and businesses.
-      </p>
-      <p className="text-muted leading-8 mt-4">
-        Every product is made with care. Whether it's a wedding favour, a memorial keepsake
-        or a branded giveaway — we make it personal.
-      </p>
+      <SEO title={t(p.seoTitle)} description={t(p.seoDesc)} url="/about" />
+      <h1 className="serif text-5xl">{t(p.heading)}</h1>
+      <p className="text-muted leading-8 mt-6">{t(p.p1)}</p>
+      <p className="text-muted leading-8 mt-4">{t(p.p2)}</p>
     </div>
   );
 }
 
+// ── Contact ────────────────────────────────────────────────────────────────
 export function Contact() {
+  const { t } = useLang();
+  const p = tr.contact;
+
   return (
     <div className="container py-16 max-w-3xl">
-      <SEO title="Contact" description="Get in touch with MIMI Made for You. Questions about your order, bulk quotes or custom printing — we're here to help." url="/contact" />
-      <h1 className="serif text-5xl">Contact</h1>
-      <p className="text-muted mt-6 leading-7">
-        Have a question about your order, need a custom quote, or just want to say hello?
-        We'd love to hear from you.
-      </p>
+      <SEO title={t(p.seoTitle)} description={t(p.seoDesc)} url="/contact" />
+      <h1 className="serif text-5xl">{t(p.heading)}</h1>
+      <p className="text-muted mt-6 leading-7">{t(p.sub)}</p>
       <div className="mt-8 space-y-3 text-sm">
-        <p><strong>Email:</strong>{" "}
+        <p>
+          <strong>{t(p.emailLabel)}:</strong>{" "}
           <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>
         </p>
-        <p><strong>Response time:</strong> within 1 business day</p>
-        <p><strong>Based in:</strong> Poland</p>
+        <p><strong>{t(p.responseLabel)}:</strong> {t(p.responseValue)}</p>
+        <p><strong>{t(p.basedIn)}:</strong> {t(p.basedInValue)}</p>
       </div>
       <p className="text-muted mt-8 text-sm">
-        For bulk orders and business enquiries, use the{" "}
-        <a href="/business" className="underline">bulk quote form</a>.
+        {t(p.bulkNote)}{" "}
+        <a href="/business" className="underline">{t(p.bulkLink)}</a>.
       </p>
     </div>
   );

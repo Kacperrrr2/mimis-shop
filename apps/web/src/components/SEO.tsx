@@ -1,6 +1,6 @@
 import { Helmet } from "react-helmet-async";
 
-const SITE_NAME = "MIMI Made for You";
+const SITE_NAME = "MIMI Print Studio";
 const SITE_URL = "https://mimishop.pl";
 const DEFAULT_IMAGE = "https://res.cloudinary.com/bsnpisbh/image/upload/f_auto,q_auto/mimi-shop/site/hero-img";
 const DEFAULT_DESCRIPTION =

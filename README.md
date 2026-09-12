@@ -1,6 +1,9 @@
-# MIMI Made for You — Full-stack starter
+# MIMI Print Studio — Full-stack starter
 
 A lightweight TypeScript e-commerce starter for a Polish custom-printing business.
+
+See [Deployment and services](DEPLOYMENT.md) for the current deployment procedure and configuration,
+and [Remaining work](TODO.md) for known gaps. The starter descriptions below have not all been updated.
 
 ## Stack
 

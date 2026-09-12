@@ -2,11 +2,14 @@ import { FormEvent, useState } from "react";
 import { api } from "../lib/api";
 import { submitQuote } from "../lib/mockApi";
 import SEO from "../components/SEO";
+import { useLang } from "../context/LanguageContext";
+import tr from "../lib/translations";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 export default function Business() {
   const [sent, setSent] = useState(false);
+  const { t } = useLang();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,23 +29,19 @@ export default function Business() {
   return (
     <div className="container py-12 max-w-4xl">
       <SEO
-        title="Bulk & Business Orders"
-        description="Custom branded magnets, tote bags and creative kits for businesses, events and schools. Request a tailored bulk quote."
+        title={t(tr.business.seoTitle)}
+        description={t(tr.business.seoDesc)}
         url="/business"
       />
       <div className="text-xs uppercase tracking-[.2em] text-muted">
-        B2B & BULK
+        {t(tr.business.label)}
       </div>
-      <h1 className="serif text-5xl mt-2">Custom orders for businesses</h1>
-      <p className="text-muted mt-4 max-w-2xl">
-        Magnets for clinics, agencies, restaurants and events; branded tote
-        bags; creative kits for schools and parties. Tell us the quantity and we
-        will prepare a tailored quote.
-      </p>
+      <h1 className="serif text-5xl mt-2">{t(tr.business.heading)}</h1>
+      <p className="text-muted mt-4 max-w-2xl">{t(tr.business.sub)}</p>
 
       {sent && (
         <div className="bg-[#edf3ec] p-4 mt-8">
-          Thank you — your quote request was saved.
+          {t(tr.business.successMsg)}
         </div>
       )}
 
@@ -50,41 +49,37 @@ export default function Business() {
         <input
           name="companyName"
           className="border p-3 bg-white"
-          placeholder="Company name"
+          placeholder={t(tr.business.companyName)}
         />
         <input
           name="nip"
           className="border p-3 bg-white"
-          placeholder="NIP"
+          placeholder={t(tr.business.nip)}
         />
         <input
           required
           name="contactPerson"
           className="border p-3 bg-white"
-          placeholder="Contact person"
+          placeholder={t(tr.business.contactPerson)}
         />
         <input
           required
           type="email"
           name="email"
           className="border p-3 bg-white"
-          placeholder="Email"
+          placeholder={t(tr.business.emailPlaceholder)}
         />
         <input
           name="phone"
           className="border p-3 bg-white"
-          placeholder="Phone"
+          placeholder={t(tr.business.phone)}
         />
-        <select
-          required
-          name="product"
-          className="border p-3 bg-white"
-        >
-          <option value="">Select product</option>
-          <option>Business magnets</option>
-          <option>Photo magnets</option>
-          <option>Tote bags</option>
-          <option>Creative kits</option>
+        <select required name="product" className="border p-3 bg-white">
+          <option value="">{t(tr.business.selectProduct)}</option>
+          <option value="Business magnets">{t(tr.business.products.businessMagnets)}</option>
+          <option value="Photo magnets">{t(tr.business.products.photoMagnets)}</option>
+          <option value="Tote bags">{t(tr.business.products.toteBags)}</option>
+          <option value="Creative kits">{t(tr.business.products.creativeKits)}</option>
         </select>
         <input
           required
@@ -92,20 +87,20 @@ export default function Business() {
           type="number"
           name="quantity"
           className="border p-3 bg-white"
-          placeholder="Quantity"
+          placeholder={t(tr.business.quantity)}
         />
         <input
           name="deadline"
           className="border p-3 bg-white"
-          placeholder="Deadline / event date"
+          placeholder={t(tr.business.deadline)}
         />
         <textarea
           name="message"
           className="border p-3 bg-white md:col-span-2 min-h-32"
-          placeholder="Tell us what you need"
+          placeholder={t(tr.business.message)}
         />
         <button className="btn btn-primary md:col-span-2">
-          REQUEST A QUOTE
+          {t(tr.business.submit)}
         </button>
       </form>
     </div>

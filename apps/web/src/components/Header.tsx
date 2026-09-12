@@ -1,29 +1,30 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Heart, Search, ShoppingBag, UserRound, Menu, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
-
-const navLinks = [
-  { label: "Products", to: "/shop" },
-  { label: "For Business", to: "/business" },
-  { label: "How It Works", to: "/#how" },
-  { label: "About Us", to: "/about" },
-  { label: "Contact", to: "/contact" },
-];
+import { useLang } from "../context/LanguageContext";
+import tr from "../lib/translations";
 
 export default function Header() {
   const { count } = useCart();
+  const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
-  const location = useLocation();
 
-  // close drawer on navigation
   const handleNav = () => setOpen(false);
+
+  const navLinks = [
+    { label: t(tr.header.nav.products), to: "/shop" },
+    { label: t(tr.header.nav.forBusiness), to: "/business" },
+    { label: t(tr.header.nav.howItWorks), to: "/#how" },
+    { label: t(tr.header.nav.aboutUs), to: "/about" },
+    { label: t(tr.header.nav.contact), to: "/contact" },
+  ];
 
   return (
     <>
       <div className="border-b border-stone-200 bg-[#f7f2ed] text-xs">
         <div className="container flex justify-around py-2">
-          <span>Free shipping for orders over 300 PLN</span>
+          <span>{t(tr.header.topBanner)}</span>
         </div>
       </div>
 
@@ -31,9 +32,9 @@ export default function Header() {
         <div className="container h-20 flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="text-center" onClick={handleNav}>
-            <div className="serif tracking-[.25em] text-2xl">MIMI's</div>
+            <div className="serif tracking-[.25em] text-2xl">MIMI</div>
             <div className="text-[9px] tracking-[.32em] text-muted">
-              Made for You
+              Print Studio
             </div>
           </Link>
 
@@ -46,10 +47,20 @@ export default function Header() {
             ))}
           </nav>
 
-          {/* Right icons */}
+          {/* Right icons + language switcher */}
           <div className="flex gap-4 items-center">
             <Search size={20} className="hidden md:block" />
             <Heart size={20} className="hidden md:block" />
+
+            {/* Language toggle */}
+            <button
+              className="hidden md:flex items-center gap-1 text-xs font-medium border border-stone-300 rounded px-2 py-1 hover:border-stone-500 transition-colors"
+              onClick={() => setLang(lang === "en" ? "pl" : "en")}
+              aria-label="Switch language"
+            >
+              {lang === "en" ? "PL" : "EN"}
+            </button>
+
             <Link to="/account">
               <UserRound size={20} />
             </Link>
@@ -66,7 +77,7 @@ export default function Header() {
             <button
               className="md:hidden p-1 -mr-1"
               onClick={() => setOpen((v) => !v)}
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={open ? t(tr.header.closeMenu) : t(tr.header.openMenu)}
               aria-expanded={open}
             >
               {open ? <X size={22} /> : <Menu size={22} />}
@@ -90,6 +101,13 @@ export default function Header() {
             <div className="pt-2 border-t border-stone-100 flex gap-5 items-center">
               <Search size={19} />
               <Heart size={19} />
+              {/* Language toggle — mobile */}
+              <button
+                className="text-xs font-medium border border-stone-300 rounded px-2 py-1 hover:border-stone-500 transition-colors"
+                onClick={() => { setLang(lang === "en" ? "pl" : "en"); handleNav(); }}
+              >
+                {lang === "en" ? "PL" : "EN"}
+              </button>
             </div>
           </nav>
         )}

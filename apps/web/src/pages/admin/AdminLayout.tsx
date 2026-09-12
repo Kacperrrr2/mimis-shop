@@ -9,7 +9,7 @@ export default function AdminLayout() {
       {/* Top bar */}
       <header className="bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-6">
-          <span className="font-semibold tracking-wide">MIMI Admin</span>
+          <span className="font-semibold tracking-wide">MIMI Print Studio Admin</span>
           <nav className="flex gap-4 text-sm">
             <NavLink
               to="/admin/orders"

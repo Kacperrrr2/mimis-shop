@@ -16,6 +16,7 @@ import Business from "./pages/Business";
 import Account from "./pages/Account";
 import { About, Contact, PrivacyPolicy, TermsAndConditions, ReturnsPolicy, ShippingPolicy } from "./pages/Static";
 import { CartProvider } from "./context/CartContext";
+import { LangProvider } from "./context/LanguageContext";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminProducts from "./pages/admin/AdminProducts";
@@ -29,7 +30,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
       <QueryClientProvider client={queryClient}>
         <CartProvider>
-          <BrowserRouter>
+          <LangProvider>
+            <BrowserRouter>
             <Routes>
               {/* Public shop routes */}
               <Route element={<Layout />}>
@@ -56,7 +58,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="products" element={<AdminProducts />} />
               </Route>
             </Routes>
-          </BrowserRouter>
+            </BrowserRouter>
+          </LangProvider>
         </CartProvider>
       </QueryClientProvider>
     </ClerkProvider>
