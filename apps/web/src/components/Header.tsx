@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, Search, ShoppingBag, UserRound, Menu, X } from "lucide-react";
+import { ShoppingBag, UserRound, Menu, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useLang } from "../context/LanguageContext";
 import tr from "../lib/translations";
@@ -49,8 +49,6 @@ export default function Header() {
 
           {/* Right icons + language switcher */}
           <div className="flex gap-4 items-center">
-            <Search size={20} className="hidden md:block" />
-            <Heart size={20} className="hidden md:block" />
 
             {/* Language toggle */}
             <button
@@ -99,8 +97,6 @@ export default function Header() {
               </Link>
             ))}
             <div className="pt-2 border-t border-stone-100 flex gap-5 items-center">
-              <Search size={19} />
-              <Heart size={19} />
               {/* Language toggle — mobile */}
               <button
                 className="text-xs font-medium border border-stone-300 rounded px-2 py-1 hover:border-stone-500 transition-colors"

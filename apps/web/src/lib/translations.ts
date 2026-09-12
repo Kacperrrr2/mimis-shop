@@ -45,6 +45,7 @@ const t = {
 
   // ── Home ──────────────────────────────────────────────────────────────────
   home: {
+    adminPanel: { en: "Admin panel", pl: "Panel administratora" },
     heroTagline: { en: "Your moments. Your ideas.", pl: "Twoje chwile. Twoje pomysły." },
     heroTitle: { en: "Made to stick.", pl: "Stworzone, by trwać." },
     heroSub: {

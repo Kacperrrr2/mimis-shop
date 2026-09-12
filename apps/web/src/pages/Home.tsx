@@ -1,4 +1,7 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/react";
+import { api } from "../lib/api";
 import SEO from "../components/SEO";
 import { BriefcaseBusiness, Gift, Flower2, CalendarDays, Heart } from "lucide-react";
 import { useLang } from "../context/LanguageContext";
@@ -24,6 +27,21 @@ const CATEGORY_KEYS  = [
 
 export default function Home() {
   const { t } = useLang();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) {
+      setIsAdmin(false);
+      return;
+    }
+    let cancelled = false;
+    getToken()
+      .then((token) => token ? api<{ user: { role: string } }>("/auth/me", {}, token) : null)
+      .then((data) => { if (!cancelled) setIsAdmin(data?.user.role === "admin"); })
+      .catch(() => { if (!cancelled) setIsAdmin(false); });
+    return () => { cancelled = true; };
+  }, [getToken, isLoaded, isSignedIn]);
 
   return (
     <>
@@ -57,6 +75,11 @@ export default function Home() {
             >
               {t(tr.home.heroBtn)}
             </Link>
+            {isAdmin && (
+              <Link className="btn mt-3 inline-flex text-sm tracking-wide px-6 py-2.5" to="/admin">
+                {t(tr.home.adminPanel)}
+              </Link>
+            )}
           </div>
           <div className="flex items-center justify-center md:justify-end">
             <img

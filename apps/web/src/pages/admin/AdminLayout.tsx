@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { useUser } from "@clerk/react";
 
 export default function AdminLayout() {
@@ -9,7 +9,9 @@ export default function AdminLayout() {
       {/* Top bar */}
       <header className="bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-6">
-          <span className="font-semibold tracking-wide">MIMI Print Studio Admin</span>
+          <Link to="/" className="font-semibold tracking-wide hover:text-stone-600">
+            MIMI Print Studio
+          </Link>
           <nav className="flex gap-4 text-sm">
             <NavLink
               to="/admin/orders"
