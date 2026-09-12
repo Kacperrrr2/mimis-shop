@@ -43,6 +43,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="/order/:id" element={<OrderConfirmation />} />
                 <Route path="/business" element={<Business />} />
                 <Route path="/account" element={<Account />} />
+                <Route path="/orders" element={<Account />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />

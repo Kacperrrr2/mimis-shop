@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { User } from "../models/User.js";
+import { Cart } from "../models/Cart.js";
 
 const router = Router();
 
@@ -21,6 +22,20 @@ router.get("/me", requireAuth, async (req, res, next) => {
     }
 
     res.json({ user });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Permanently remove the signed-in user's profile and saved cart.
+// Orders are retained as transaction records and are no longer linked to a profile.
+router.delete("/me", requireAuth, async (req, res, next) => {
+  try {
+    const clerkId = req.auth!.userId;
+    const user = await User.findOne({ clerkId }).select("_id").lean();
+    if (user) await Cart.deleteOne({ userId: user._id });
+    await User.deleteOne({ clerkId });
+    res.status(204).end();
   } catch (e) {
     next(e);
   }

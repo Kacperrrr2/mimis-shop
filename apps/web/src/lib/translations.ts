@@ -16,6 +16,10 @@ const t = {
     },
     openMenu: { en: "Open menu", pl: "Otwórz menu" },
     closeMenu: { en: "Close menu", pl: "Zamknij menu" },
+    accountMenu: { en: "Account menu", pl: "Menu konta" },
+    myOrders: { en: "My orders", pl: "Moje zamówienia" },
+    myAccount: { en: "My account", pl: "Moje konto" },
+    logOut: { en: "Log out", pl: "Wyloguj się" },
   },
 
   // ── Footer ────────────────────────────────────────────────────────────────
@@ -237,6 +241,7 @@ const t = {
     orderHistory: { en: "Order history", pl: "Historia zamówień" },
     loadingOrders: { en: "Loading orders…", pl: "Ładowanie zamówień…" },
     noOrders: { en: "No orders yet.", pl: "Brak zamówień." },
+    ordersError: { en: "Could not load your orders. Please try again.", pl: "Nie udało się wczytać zamówień. Spróbuj ponownie." },
     order: { en: "Order", pl: "Zamówienie" },
     total: { en: "Total", pl: "Łącznie" },
     loading: { en: "Loading…", pl: "Ładowanie…" },

@@ -1,6 +1,6 @@
-import { SignIn, SignUp, useUser, useClerk } from "@clerk/react";
-import { useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { SignIn, SignUp, UserProfile, useUser } from "@clerk/react";
+import { useEffect, useState } from "react";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "../lib/api";
 import { fetchOrders } from "../lib/mockApi";
@@ -28,16 +28,41 @@ const STATUS_COLOURS: Record<string, string> = {
 
 export default function Account() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const requestedReturnTo = searchParams.get("returnTo") ?? "";
   // Only accept known admin routes, keeping redirects within this app.
   const returnTo = /^\/admin(?:\/(?:orders|products))?\/?(?:[?#].*)?$/.test(requestedReturnTo)
     ? requestedReturnTo
     : undefined;
+  const isOrdersPath = location.pathname === "/orders";
+  const [accountView, setAccountView] = useState<"orders" | "settings">(
+    isOrdersPath || location.hash === "#orders" ? "orders" : "settings"
+  );
+
+  // Clerk's UserProfile uses hashes for tabs such as #security and #password,
+  // and clears the hash for Profile. Keep the settings view selected throughout.
+  useEffect(() => {
+    if (location.pathname === "/orders" || location.hash === "#orders") setAccountView("orders");
+    else if (location.pathname === "/account" && !location.hash) setAccountView("settings");
+    else if (location.hash) setAccountView("settings");
+  }, [location.pathname, location.hash]);
+  const showSettings = accountView === "settings";
   const { isSignedIn, user, isLoaded } = useUser();
-  const { signOut } = useClerk();
   const [mode, setMode] = useState<"login" | "register">("login");
   const { t } = useLang();
   const authApi = useApi();
+
+  async function deleteAccount() {
+    const confirmed = window.confirm("Delete your account permanently? This cannot be undone.");
+    if (!confirmed) return;
+    try {
+      await authApi("/auth/me", { method: "DELETE" });
+      await user?.delete();
+      window.location.href = "/";
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Unable to delete your account.");
+    }
+  }
 
   const ordersQuery = useQuery({
     queryKey: ["orders"],
@@ -65,24 +90,31 @@ export default function Account() {
             <h1 className="serif text-5xl">{t(tr.account.heading)}</h1>
             <p className="text-muted mt-1">{user.primaryEmailAddress?.emailAddress}</p>
           </div>
-          <button className="btn" onClick={() => signOut()}>
-            {t(tr.account.logOut)}
-          </button>
         </div>
 
-        <section className="mt-10">
+        {!showSettings && <section id="orders" className="mt-10">
           <h2 className="text-lg font-semibold mb-4">{t(tr.account.orderHistory)}</h2>
 
           {ordersQuery.isLoading && (
             <p className="text-muted">{t(tr.account.loadingOrders)}</p>
           )}
 
-          {ordersQuery.data?.items.length === 0 && (
+          {!ordersQuery.isLoading && !ordersQuery.isError && ordersQuery.data?.items?.length === 0 && (
             <p className="text-muted">{t(tr.account.noOrders)}</p>
           )}
 
-          <div className="grid gap-4">
-            {ordersQuery.data?.items.map((order) => (
+          {ordersQuery.isError && (
+            <div className="text-red-600">
+              <p>{t(tr.account.ordersError)}</p>
+              <p className="text-xs mt-1">{ordersQuery.error instanceof Error ? ordersQuery.error.message : "Request failed"}</p>
+              <button type="button" className="btn mt-3 border-red-300 text-red-700" onClick={() => ordersQuery.refetch()}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!!ordersQuery.data?.items?.length && <div className="grid gap-4">
+            {ordersQuery.data.items.map((order) => (
               <div key={order._id} className="border border-stone-200 bg-white p-5">
                 <div className="flex items-center justify-between gap-4 flex-wrap">
                   <div>
@@ -126,8 +158,20 @@ export default function Account() {
                 </p>
               </div>
             ))}
+          </div>}
+        </section>}
+
+        {showSettings && <section id="settings" className="mt-10">
+          <p className="text-sm text-muted mb-5">Update your email address, phone number, password, and other sign-in details.</p>
+          <UserProfile routing="hash" />
+          <div className="mt-8 border-t border-red-200 pt-6">
+            <h3 className="font-semibold text-red-700">Delete account</h3>
+            <p className="text-sm text-muted mt-2">This permanently removes your profile and saved cart. Completed orders are retained as transaction records.</p>
+            <button type="button" className="btn mt-4 border-red-300 text-red-700 hover:bg-red-50" onClick={deleteAccount}>
+              Delete my account
+            </button>
           </div>
-        </section>
+        </section>}
       </div>
     );
   }

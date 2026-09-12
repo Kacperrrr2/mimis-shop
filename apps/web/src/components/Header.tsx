@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useUser, useClerk } from "@clerk/react";
 import { ShoppingBag, UserRound, Menu, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useLang } from "../context/LanguageContext";
@@ -8,9 +9,21 @@ import tr from "../lib/translations";
 export default function Header() {
   const { count } = useCart();
   const { lang, setLang, t } = useLang();
+  const { isSignedIn } = useUser();
+  const { signOut } = useClerk();
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   const handleNav = () => setOpen(false);
+
+  useEffect(() => {
+    const close = (event: MouseEvent) => {
+      if (!accountRef.current?.contains(event.target as Node)) setAccountOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
 
   const navLinks = [
     { label: t(tr.header.nav.products), to: "/shop" },
@@ -59,9 +72,25 @@ export default function Header() {
               {lang === "en" ? "PL" : "EN"}
             </button>
 
-            <Link to="/account">
-              <UserRound size={20} />
-            </Link>
+            {isSignedIn ? (
+              <div ref={accountRef} className="relative">
+                <button
+                  type="button"
+                  aria-label={t(tr.header.accountMenu)}
+                  aria-expanded={accountOpen}
+                  onClick={() => setAccountOpen((value) => !value)}
+                >
+                  <UserRound size={20} />
+                </button>
+                {accountOpen && (
+                  <div className="absolute right-0 top-8 z-40 w-48 border border-stone-200 bg-white py-2 shadow-lg text-sm">
+                    <Link className="block px-4 py-2 hover:bg-stone-50" to="/orders" onClick={() => setAccountOpen(false)}>{t(tr.header.myOrders)}</Link>
+                    <Link className="block px-4 py-2 hover:bg-stone-50" to="/account" onClick={() => setAccountOpen(false)}>{t(tr.header.myAccount)}</Link>
+                    <button className="block w-full text-left px-4 py-2 hover:bg-stone-50" onClick={() => signOut()}>{t(tr.header.logOut)}</button>
+                  </div>
+                )}
+              </div>
+            ) : <Link to="/account"><UserRound size={20} /></Link>}
             <Link to="/cart" className="relative">
               <ShoppingBag size={22} />
               {count > 0 && (
@@ -105,6 +134,13 @@ export default function Header() {
                 {lang === "en" ? "PL" : "EN"}
               </button>
             </div>
+            {isSignedIn && (
+              <div className="border-t border-stone-100 pt-3 flex flex-col gap-3">
+                <Link to="/orders" onClick={handleNav}>{t(tr.header.myOrders)}</Link>
+                <Link to="/account" onClick={handleNav}>{t(tr.header.myAccount)}</Link>
+                <button className="text-left" onClick={() => { signOut(); handleNav(); }}>{t(tr.header.logOut)}</button>
+              </div>
+            )}
           </nav>
         )}
       </header>
