@@ -21,6 +21,7 @@ import { LangProvider } from "./context/LanguageContext";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminProducts from "./pages/admin/AdminProducts";
+import AdminMessages from "./pages/admin/AdminMessages";
 import AdminGuard from "./components/AdminGuard";
 
 const queryClient = new QueryClient();
@@ -60,6 +61,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route index element={<Navigate to="/admin/orders" replace />} />
                 <Route path="orders" element={<AdminOrders />} />
                 <Route path="products" element={<AdminProducts />} />
+                <Route path="messages" element={<AdminMessages />} />
               </Route>
             </Routes>
             </BrowserRouter>

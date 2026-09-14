@@ -29,6 +29,7 @@ export default function AdminLayout() {
             >
               Products
             </NavLink>
+            <NavLink to="/admin/messages" className={({ isActive }) => isActive ? "font-semibold text-stone-900" : "text-muted hover:text-stone-700"}>Messages</NavLink>
           </nav>
         </div>
         <span className="text-sm text-muted">{user?.primaryEmailAddress?.emailAddress}</span>

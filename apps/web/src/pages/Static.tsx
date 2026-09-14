@@ -284,12 +284,12 @@ export function About() {
 export function Contact() {
   const { t } = useLang();
   const p = tr.contact;
-  const { isSignedIn } = useUser();
+  const { isSignedIn, isLoaded } = useUser();
   const authApi = useApi();
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState("general");
   const [orderId, setOrderId] = useState("");
-  const ordersQuery = useQuery<{ orders: { _id: string; orderNumber: string }[] }>({ queryKey: ["contact-orders"], queryFn: () => authApi("/contact/orders"), enabled: !!isSignedIn });
+  const ordersQuery = useQuery<{ orders: { _id: string; orderNumber: string }[] }>({ queryKey: ["contact-orders"], queryFn: () => authApi("/contact/orders"), enabled: isLoaded && !!isSignedIn, retry: 1 });
   const sendMessage = useMutation({
     mutationFn: () => authApi("/contact", { method: "POST", body: JSON.stringify({ body: message, category, orderId: orderId || undefined }) }),
     onSuccess: () => { setMessage(""); setCategory("general"); setOrderId(""); },
