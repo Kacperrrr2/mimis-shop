@@ -304,11 +304,29 @@ export function Contact() {
         <p><strong>{t(p.operatorTitle)}:</strong> {t(p.operatorDetails)}</p>
         <p>
           <strong>{t(p.emailLabel)}:</strong>{" "}
-          <a href="mailto:sb.mapilis@gmail.com" className="underline">sb.mapilis@gmail.com</a>
+          <span className="break-all">hello@mimiprintstudio.pl</span>{" "}
+          <span className="text-muted">({t(p.comingSoon)})</span>
+        </p>
+        <p>
+          <strong>{t(p.websiteLabel)}:</strong>{" "}
+          <span className="break-all">mimiprintstudio.pl</span>{" "}
+          <span className="text-muted">({t(p.comingSoon)})</span>
         </p>
         <p><strong>{t(p.responseLabel)}:</strong> {t(p.responseValue)}</p>
         <p><strong>{t(p.basedIn)}:</strong> {t(p.basedInValue)}</p>
       </div>
+      <section className="mt-8" aria-labelledby="contact-socials">
+        <h2 id="contact-socials" className="text-xl font-semibold">{t(p.socialTitle)}</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {["Facebook", "Instagram", "TikTok"].map((platform) => (
+            <div key={platform} className="border border-stone-200 bg-white p-4">
+              <h3 className="text-sm font-semibold">{platform}</h3>
+              <p className="mt-2 text-sm break-all">@mimiprintstudio</p>
+              <p className="mt-1 text-xs text-muted">{t(p.comingSoon)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <p className="text-muted mt-8 text-sm">
         {t(p.bulkNote)}{" "}
         <a href="/business" className="underline">{t(p.bulkLink)}</a>.
