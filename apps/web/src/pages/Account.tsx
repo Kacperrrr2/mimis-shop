@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useApi } from "../lib/api";
 import { fetchOrders } from "../lib/mockApi";
 import SEO from "../components/SEO";
+import OrderMessage from "../components/OrderMessage";
 import { useLang } from "../context/LanguageContext";
 import tr from "../lib/translations";
 
@@ -12,6 +13,7 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 type Order = {
   _id: string;
+  orderNumber?: string;
   items: { name: string; quantity: number; price: number }[];
   total: number;
   status: string;
@@ -64,8 +66,8 @@ export default function Account() {
     }
   }
 
-  const ordersQuery = useQuery({
-    queryKey: ["orders"],
+  const ordersQuery = useQuery<{ items: Order[]; page: number }>({
+    queryKey: ["orders", user?.id],
     queryFn: USE_MOCK
       ? () => fetchOrders()
       : () => authApi<{ items: Order[]; page: number }>("/orders/me"),
@@ -121,7 +123,7 @@ export default function Account() {
                     <span className="text-xs text-muted uppercase tracking-widest">
                       {t(tr.account.order)}
                     </span>
-                    <p className="font-mono text-sm mt-0.5">{order._id}</p>
+                    <p className="font-mono text-sm mt-0.5">{order.orderNumber || order._id}</p>
                   </div>
                   <span
                     className={`text-xs font-semibold px-2 py-1 rounded capitalize ${
@@ -156,6 +158,7 @@ export default function Account() {
                     year: "numeric",
                   })}
                 </p>
+                {!USE_MOCK && <OrderMessage orderId={order._id} orderNumber={order.orderNumber || order._id} />}
               </div>
             ))}
           </div>}
