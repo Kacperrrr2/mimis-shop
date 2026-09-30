@@ -3,8 +3,8 @@ import { z } from "zod";
 import { Product } from "../models/Product.js";
 const router = Router();
 router.get("/", async (req, res) => {
-  const query = z.object({ category: z.string().optional(), page: z.coerce.number().min(1).default(1), limit: z.coerce.number().min(1).max(50).default(12), q: z.string().optional() }).parse(req.query);
-  const filter: any = { active: true }; if (query.category) filter.category = query.category; if (query.q) filter.name = { $regex: query.q, $options: "i" };
+  const query = z.object({ category: z.string().max(100).optional(), page: z.coerce.number().int().min(1).max(100_000).default(1), limit: z.coerce.number().int().min(1).max(50).default(12), q: z.string().max(100).optional() }).parse(req.query);
+  const filter: any = { active: true }; if (query.category) filter.category = query.category; if (query.q) filter.name = { $regex: query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   const [items, total] = await Promise.all([Product.find(filter).skip((query.page - 1) * query.limit).limit(query.limit).lean(), Product.countDocuments(filter)]);
   res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300"); res.json({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
 });

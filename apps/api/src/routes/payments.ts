@@ -1,5 +1,4 @@
 import { Router } from "express";
-import express from "express";
 import { stripeService } from "../services/payments.js";
 import { Order } from "../models/Order.js";
 import { sendOrderConfirmation, sendOwnerNotification } from "../services/email.js";
@@ -9,7 +8,6 @@ const router = Router();
 // ── POST /api/v1/payments/webhook ──────────────────────────────────────────
 router.post(
   "/webhook",
-  express.raw({ type: "application/json" }),
   async (req, res) => {
     const signature = req.headers["stripe-signature"] as string;
 
@@ -22,7 +20,7 @@ router.post(
       event = stripeService.constructWebhookEvent(req.body as Buffer, signature);
     } catch (err: any) {
       console.error("Webhook signature verification failed:", err.message);
-      return res.status(400).json({ message: `Webhook error: ${err.message}` });
+      return res.status(400).json({ message: "Webhook signature verification failed" });
     }
 
     switch (event.type) {

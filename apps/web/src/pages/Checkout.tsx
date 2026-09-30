@@ -47,7 +47,7 @@ export default function Checkout() {
       const result = await authApi<OrderResponse>("/orders", {
         method: "POST",
         body: JSON.stringify({
-          items: items.map((i) => ({ productId: i.id, quantity: i.quantity })),
+          items: items.map((i) => ({ productId: i.productId ?? i.id.split("-")[0], quantity: i.quantity, customization: i.customization })),
           customer: {
             email: f.get("email") as string,
             name: `${f.get("firstName")} ${f.get("lastName")}`,
@@ -161,6 +161,10 @@ export default function Checkout() {
                 <span>
                   {item.name}{" "}
                   <span className="text-muted">× {item.quantity}</span>
+                  {item.customization?.designChoice && <span className="block text-xs text-muted">{item.customization.designChoice}</span>}
+                  {item.customization?.magnetType && <span className="block text-xs text-muted">{item.customization.magnetType === "business" ? t(tr.product.businessMagnet) : t(tr.product.memoryMagnet)} · {item.customization.size}</span>}
+                  {item.customization?.text && <span className="block text-xs text-muted">“{item.customization.text}”</span>}
+                  {Object.entries(item.customization ?? {}).filter(([key]) => !["designChoice", "designUrl", "text", "magnetType", "size"].includes(key)).map(([key, value]) => <span key={key} className="block text-xs text-muted">{key}: {value}</span>)}
                 </span>
                 <span>{(item.price * item.quantity).toFixed(2)} PLN</span>
               </li>

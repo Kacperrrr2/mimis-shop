@@ -37,11 +37,21 @@ router.post("/", requireAuth, async (req, res, next) => {
     const data = createOrderSchema.parse(req.body);
 
     // Fetch all products in one query
-    const productIds = data.items.map((i) => i.productId);
+    const productIds = [...new Set(data.items.map((i) => i.productId))];
     const products = await Product.find({ _id: { $in: productIds }, active: true }).lean();
 
     if (products.length !== productIds.length) {
       return res.status(400).json({ message: "One or more products not found or unavailable" });
+    }
+
+    for (const item of data.items) {
+      const product = products.find((p) => String(p._id) === item.productId)!;
+      for (const option of product.options ?? []) {
+        const selected = item.customization?.[option.name];
+        if (selected === undefined || !option.values.includes(String(selected))) {
+          return res.status(400).json({ message: `Invalid value for ${option.name}` });
+        }
+      }
     }
 
     // Build order items with current prices

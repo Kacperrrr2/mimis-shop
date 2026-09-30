@@ -14,7 +14,11 @@ type Product = {
   stock: number;
   active: boolean;
   images: string[];
+  options?: { name: string; values: string[] }[];
+  styles?: { name: string; image: string }[];
 };
+
+type ProductStyle = { name: string; image?: string; file?: File };
 
 const EMPTY_FORM = {
   name: "",
@@ -25,6 +29,7 @@ const EMPTY_FORM = {
   sku: "",
   stock: "0",
   active: true,
+  sizes: "",
 };
 
 export default function AdminProducts() {
@@ -37,6 +42,7 @@ export default function AdminProducts() {
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [styles, setStyles] = useState<ProductStyle[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,6 +61,7 @@ export default function AdminProducts() {
     setEditProduct(null);
     setForm(EMPTY_FORM);
     setImageFile(null);
+    setStyles([]);
     setError("");
     setShowForm(true);
   }
@@ -70,7 +77,9 @@ export default function AdminProducts() {
       sku: "",
       stock: String(p.stock),
       active: p.active,
+      sizes: (p.options ?? []).find((option) => option.name.toLowerCase() === "size")?.values.join(", ") ?? "",
     });
+    setStyles((p.styles ?? []).map((style) => ({ ...style })));
     setImageFile(null);
     setError("");
     setShowForm(true);
@@ -78,6 +87,11 @@ export default function AdminProducts() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const incompleteStyle = styles.findIndex((style) => !style.name.trim() || (!style.file && !style.image));
+    if (incompleteStyle !== -1) {
+      setError(`Style ${incompleteStyle + 1} needs a name and an image.`);
+      return;
+    }
     setSaving(true);
     setError("");
 
@@ -85,7 +99,14 @@ export default function AdminProducts() {
       const token = await getToken();
       const formData = new FormData();
 
-      Object.entries(form).forEach(([k, v]) => formData.append(k, String(v)));
+      Object.entries(form).forEach(([k, v]) => {
+        if (k === "sizes") {
+          const values = String(v).split(",").map((value) => value.trim()).filter(Boolean);
+          formData.append("options", JSON.stringify(values.length ? [{ name: "Size", values }] : []));
+        } else formData.append(k, String(v));
+      });
+      formData.append("styles", JSON.stringify(styles.map(({ name, image }) => ({ name: name.trim(), image }))));
+      styles.forEach((style, index) => { if (style.file) formData.append(`styleImage_${index}`, style.file); });
       if (imageFile) formData.append("image", imageFile);
 
       const url = editProduct
@@ -205,6 +226,34 @@ export default function AdminProducts() {
               </div>
               <input className="border p-3 bg-white" placeholder="SKU (optional)"
                 value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} />
+
+              <fieldset className="border border-stone-200 p-3 grid gap-3">
+                <legend className="px-1 text-sm font-medium">Size options</legend>
+                <label className="text-xs text-muted" htmlFor="product-sizes">Enter sizes separated by commas</label>
+                <input id="product-sizes" className="border p-2 bg-white" placeholder="e.g. Small, Medium, Large" value={form.sizes}
+                  onChange={(e) => setForm({ ...form, sizes: e.target.value })} />
+              </fieldset>
+
+              <fieldset className="border border-stone-200 p-3 grid gap-3">
+                <legend className="px-1 text-sm font-medium">Styles</legend>
+                <p className="text-xs text-muted">Add a name and upload an image for each style. Customers can select a style on the product page.</p>
+                {styles.map((style, index) => (
+                  <div key={index} className="grid grid-cols-[1fr_auto] gap-2 items-center">
+                    <input className="border p-2 bg-white" aria-label="Style name" placeholder="e.g. Floral" value={style.name}
+                      onChange={(e) => setStyles(styles.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} />
+                    <button type="button" className="text-sm text-red-600" onClick={() => setStyles(styles.filter((_, i) => i !== index))}>Remove</button>
+                    <label className="border border-dashed p-2 text-xs cursor-pointer col-span-2 flex items-center gap-3">
+                      {style.file ? style.file.name : style.image ? "Replace style image" : "Upload style image"}
+                      {style.image && !style.file && <img src={style.image} alt="" className="w-12 h-12 object-cover" />}
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) setStyles(styles.map((item, i) => i === index ? { ...item, file } : item));
+                      }} />
+                    </label>
+                  </div>
+                ))}
+                <button type="button" className="text-sm underline justify-self-start" onClick={() => setStyles([...styles, { name: "" }])}>+ Add style</button>
+              </fieldset>
 
               {/* Image upload */}
               <div

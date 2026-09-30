@@ -11,7 +11,7 @@ type Order = {
   paymentStatus: string;
   orderStatus: string;
   createdAt: string;
-  items: { name: string; quantity: number }[];
+  items: { name: string; quantity: number; customization?: Record<string, unknown> }[];
 };
 
 const PAYMENT_COLOURS: Record<string, string> = {
@@ -120,7 +120,7 @@ export default function AdminOrders() {
                     <td colSpan={7} className="px-4 py-3 bg-stone-50">
                       <ul className="text-xs space-y-1">
                         {order.items?.map((item, i) => (
-                          <li key={i}>{item.name} × {item.quantity}</li>
+                          <li key={i}>{item.name} × {item.quantity}{item.customization && Object.keys(item.customization).length > 0 && <span className="block pl-3 text-muted">{Object.entries(item.customization).filter(([key]) => key !== "designUrl").map(([key, value]) => `${key}: ${String(value)}`).join(" · ")}</span>}</li>
                         ))}
                       </ul>
                     </td>

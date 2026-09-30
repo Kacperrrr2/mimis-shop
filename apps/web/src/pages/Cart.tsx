@@ -30,6 +30,9 @@ export default function Cart() {
                 <div className="flex-1">
                   <h3 className="serif text-xl">{i.name}</h3>
                   <p className="text-sm text-muted">{i.price.toFixed(2)} {t(tr.cart.each)}</p>
+                  {i.customization?.designChoice && <p className="text-sm text-muted">{i.customization.designChoice}</p>}
+                  {i.customization?.magnetType && <p className="text-sm text-muted">{i.customization.magnetType === "business" ? t(tr.product.businessMagnet) : t(tr.product.memoryMagnet)} · {i.customization.size}</p>}
+                  {i.customization?.text && <p className="text-sm text-muted">“{i.customization.text}”</p>}
                   <input
                     className="mt-3 w-20 border p-2"
                     type="number"

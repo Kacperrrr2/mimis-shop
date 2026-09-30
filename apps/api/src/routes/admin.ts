@@ -79,27 +79,44 @@ router.get("/products", async (req, res, next) => {
 
 // POST /api/v1/admin/products (with optional image upload)
 const productSchema = z.object({
-  name: z.string().min(1),
-  slug: z.string().min(1),
-  category: z.string().min(1),
+  name: z.string().trim().min(1),
+  slug: z.string().trim().min(1),
+  category: z.string().trim().min(1),
   description: z.string().optional(),
   basePrice: z.coerce.number().positive(),
   sku: z.string().optional(),
   stock: z.coerce.number().default(0),
   active: z.coerce.boolean().default(true),
+  options: z.preprocess((value) => {
+    if (typeof value !== "string") return value;
+    try { return JSON.parse(value || "[]"); } catch { return value; }
+  }, z.array(z.object({ name: z.string().trim().min(1), values: z.array(z.string().trim().min(1)).min(1) })).default([])),
+  styles: z.preprocess((value) => {
+    if (typeof value !== "string") return value;
+    try { return JSON.parse(value || "[]"); } catch { return value; }
+  }, z.array(z.object({ name: z.string().trim().min(1), image: z.string().optional() })).default([])),
 });
 
-router.post("/products", upload.single("image"), async (req, res, next) => {
+router.post("/products", upload.any(), async (req, res, next) => {
   try {
     const data = productSchema.parse(req.body);
+    const files = (req.files ?? []) as Express.Multer.File[];
+    const uploadedStyleFiles = new Map(files.filter((file) => file.fieldname.startsWith("styleImage_")).map((file) => [Number(file.fieldname.slice("styleImage_".length)), file]));
 
     let images: string[] = [];
-    if (req.file) {
-      const { url } = await uploadDesign(req.file.buffer, req.file.mimetype, req.file.originalname);
+    const imageFile = files.find((file) => file.fieldname === "image");
+    if (imageFile) {
+      const { url } = await uploadDesign(imageFile.buffer, imageFile.mimetype, imageFile.originalname);
       images = [url];
     }
 
-    const product = await Product.create({ ...data, images });
+    const styles = await Promise.all(data.styles.map(async (style, index) => {
+      const file = uploadedStyleFiles.get(index);
+      if (!file) throw new Error(`Upload an image for style “${style.name}”`);
+      const { url } = await uploadDesign(file.buffer, file.mimetype, file.originalname);
+      return { name: style.name, image: url };
+    }));
+    const product = await Product.create({ ...data, styles, images });
     res.status(201).json({ product });
   } catch (e) {
     next(e);
@@ -107,15 +124,30 @@ router.post("/products", upload.single("image"), async (req, res, next) => {
 });
 
 // PATCH /api/v1/admin/products/:id (with optional image upload)
-router.patch("/products/:id", upload.single("image"), async (req, res, next) => {
+router.patch("/products/:id", upload.any(), async (req, res, next) => {
   try {
     const data = productSchema.partial().parse(req.body);
+    const files = (req.files ?? []) as Express.Multer.File[];
+    const uploadedStyleFiles = new Map(files.filter((file) => file.fieldname.startsWith("styleImage_")).map((file) => [Number(file.fieldname.slice("styleImage_".length)), file]));
 
     const update: any = { ...data };
-    if (req.file) {
-      const { url } = await uploadDesign(req.file.buffer, req.file.mimetype, req.file.originalname);
+    const imageFile = files.find((file) => file.fieldname === "image");
+    if (imageFile) {
+      const { url } = await uploadDesign(imageFile.buffer, imageFile.mimetype, imageFile.originalname);
       update.$push = { images: url };
       // Uploads are appended; the storefront uses the last image as the cover.
+    }
+
+    if (data.styles) {
+      update.styles = await Promise.all(data.styles.map(async (style, index) => {
+        const file = uploadedStyleFiles.get(index);
+        if (file) {
+          const { url } = await uploadDesign(file.buffer, file.mimetype, file.originalname);
+          return { name: style.name, image: url };
+        }
+        if (style.image) return { name: style.name, image: style.image };
+        throw new Error(`Upload an image for style “${style.name}”`);
+      }));
     }
 
     const product = await Product.findByIdAndUpdate(req.params.id, update, { new: true }).lean();

@@ -11,7 +11,7 @@ type Order = {
   total: number;
   paymentStatus: string;
   orderStatus: string;
-  items: { name: string; quantity: number; unitPrice: number }[];
+  items: { name: string; quantity: number; unitPrice: number; customization?: { designChoice?: string; text?: string; magnetType?: string; size?: string } }[];
   createdAt: string;
 };
 
@@ -89,6 +89,8 @@ export default function OrderConfirmation() {
             <li key={i} className="flex justify-between py-2">
               <span>
                 {item.name} <span className="text-muted">× {item.quantity}</span>
+                {item.customization?.magnetType && <span className="block text-xs text-muted">{item.customization.magnetType === "business" ? t(tr.product.businessMagnet) : t(tr.product.memoryMagnet)} · {item.customization.size}</span>}
+                {item.customization?.text && <span className="block text-xs text-muted">“{item.customization.text}”</span>}
               </span>
               <span>{(item.unitPrice * item.quantity).toFixed(2)} PLN</span>
             </li>
