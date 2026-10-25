@@ -1,79 +1,72 @@
 import { Router } from "express";
 import { stripeService } from "../services/payments.js";
 import { Order } from "../models/Order.js";
-import { sendOrderConfirmation, sendOwnerNotification } from "../services/email.js";
+import { StripeEvent } from "../models/StripeEvent.js";
+import { queueOrderEmails } from "../services/email-delivery.js";
 
 const router = Router();
+const LEASE_MS = 5 * 60_000;
 
-// ── POST /api/v1/payments/webhook ──────────────────────────────────────────
-router.post(
-  "/webhook",
-  async (req, res) => {
-    const signature = req.headers["stripe-signature"] as string;
+router.post("/webhook", async (req, res, next) => {
+  const signature = req.headers["stripe-signature"] as string;
+  if (!signature) return res.status(400).json({ message: "Missing stripe-signature header" });
 
-    if (!signature) {
-      return res.status(400).json({ message: "Missing stripe-signature header" });
-    }
-
-    let event;
-    try {
-      event = stripeService.constructWebhookEvent(req.body as Buffer, signature);
-    } catch (err: any) {
-      console.error("Webhook signature verification failed:", err.message);
-      return res.status(400).json({ message: "Webhook signature verification failed" });
-    }
-
-    switch (event.type) {
-      case "checkout.session.completed": {
-        const session = event.data.object;
-        const orderId = session.metadata?.orderId;
-
-        if (orderId) {
-          const order = await Order.findByIdAndUpdate(
-            orderId,
-            { paymentStatus: "paid", orderStatus: "processing" },
-            { new: true }
-          ).lean();
-
-          console.log(`✓ Order ${orderId} marked as paid`);
-
-          // Send emails — don't block the webhook response
-          if (order) {
-            const emailData = {
-              orderNumber: order.orderNumber ?? orderId,
-              customerName: (order.customer as any)?.name ?? "Customer",
-              customerEmail: (order.customer as any)?.email ?? session.customer_email ?? "",
-              items: (order.items ?? []) as any[],
-              subtotal: order.subtotal ?? 0,
-              shipping: order.shipping ?? 0,
-              total: order.total ?? 0,
-              shippingAddress: (order.shippingAddress as any) ?? {},
-            };
-
-            Promise.all([
-              sendOrderConfirmation(emailData),
-              sendOwnerNotification(emailData),
-            ]).catch((err) => console.error("Email send failed:", err));
-          }
-        }
-        break;
-      }
-
-      case "checkout.session.expired": {
-        const session = event.data.object;
-        const orderId = session.metadata?.orderId;
-        if (orderId) {
-          await Order.findByIdAndUpdate(orderId, { paymentStatus: "expired" });
-        }
-        break;
-      }
-
-      default:
-        break;
-    }
-
-    res.json({ received: true });
+  let event;
+  try {
+    event = stripeService.constructWebhookEvent(req.body as Buffer, signature);
+  } catch (err) {
+    console.error("Webhook signature verification failed:", err instanceof Error ? err.message : err);
+    return res.status(400).json({ message: "Webhook signature verification failed" });
   }
-);
+
+  let claim: any;
+  try {
+    const now = new Date();
+    try {
+      claim = await StripeEvent.create({ eventId: event.id, status: "processing", lockedAt: now });
+    } catch (error: any) {
+      if (error?.code !== 11000) throw error;
+      const stale = new Date(now.getTime() - LEASE_MS);
+      claim = await StripeEvent.findOneAndUpdate(
+        { eventId: event.id, status: "processing", lockedAt: { $lte: stale } },
+        { $set: { lockedAt: now } }, { new: true },
+      );
+      if (!claim) return res.json({ received: true, duplicate: true });
+    }
+
+    const supported = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired"];
+    if (supported.includes(event.type)) {
+      const session = event.data.object as import("stripe").default.Checkout.Session;
+      const orderId = session.metadata?.orderId;
+      if (orderId) {
+        if ((event.type === "checkout.session.completed" && session.payment_status === "paid") || event.type === "checkout.session.async_payment_succeeded") {
+          const order = await Order.findOneAndUpdate(
+            { _id: orderId, paymentStatus: { $nin: ["paid", "refunded"] } },
+            { $set: { paymentStatus: "paid" } },
+            { new: true },
+          ).lean();
+          await Order.updateOne({ _id: orderId, orderStatus: "new" }, { $set: { orderStatus: "processing" } });
+          // A paid order may have advanced to shipping or delivery; never reset its fulfillment state.
+          if (!order) {
+            const current = await Order.findById(orderId).lean();
+            if (current && current.paymentStatus === "paid") await queueOrderEmails(orderId);
+          } else {
+            await queueOrderEmails(orderId);
+          }
+        } else if (event.type === "checkout.session.async_payment_failed") {
+          await Order.updateOne({ _id: orderId, paymentStatus: "pending" }, { $set: { paymentStatus: "failed" } });
+        } else if (event.type === "checkout.session.expired") {
+          await Order.updateOne({ _id: orderId, paymentStatus: "pending" }, { $set: { paymentStatus: "expired" } });
+        }
+      }
+    }
+    await StripeEvent.updateOne({ _id: claim._id, status: "processing", lockedAt: now }, { $set: { status: "processed", processedAt: new Date() }, $unset: { lockedAt: 1 } });
+    return res.json({ received: true });
+  } catch (error) {
+    // Remove only the uncommitted claim so Stripe's retry can safely replay the event.
+    if (claim) await StripeEvent.deleteOne({ _id: claim._id, status: "processing", lockedAt: claim.lockedAt }).catch(() => undefined);
+    return next(error);
+  }
+});
 
 export default router;
