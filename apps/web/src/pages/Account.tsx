@@ -1,7 +1,7 @@
 import { SignIn, SignUp, UserProfile, useUser } from "@clerk/react";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../lib/api";
 import { fetchOrders } from "../lib/mockApi";
 import SEO from "../components/SEO";
@@ -14,9 +14,13 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 type Order = {
   _id: string;
   orderNumber?: string;
-  items: { name: string; quantity: number; price: number }[];
-  total: number;
-  status: string;
+  items: { name: string; quantity: number; unitPrice?: number; price?: number }[];
+  total?: number;
+  currency?: string;
+  orderStatus?: string;
+  paymentStatus?: string;
+  refundStatus?: string;
+  refundReference?: string;
   createdAt: string;
 };
 
@@ -51,8 +55,11 @@ export default function Account() {
   const showSettings = accountView === "settings";
   const { isSignedIn, user, isLoaded } = useUser();
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+  const [cancelErrors, setCancelErrors] = useState<Record<string, string>>({});
   const { t } = useLang();
   const authApi = useApi();
+  const queryClient = useQueryClient();
 
   async function deleteAccount() {
     const confirmed = window.confirm("Delete your account permanently? This cannot be undone.");
@@ -73,6 +80,23 @@ export default function Account() {
       : () => authApi<{ items: Order[]; page: number }>("/orders/me"),
     enabled: !!isSignedIn,
   });
+
+  async function cancelOrder(order: Order) {
+    if (!window.confirm(t(tr.orderConfirmation.cancelConfirm))) return;
+    setCancellingOrderId(order._id);
+    setCancelErrors((current) => ({ ...current, [order._id]: "" }));
+    try {
+      await authApi(`/orders/${order._id}/cancel`, { method: "POST" });
+      await queryClient.invalidateQueries({ queryKey: ["orders", user?.id] });
+    } catch (error) {
+      setCancelErrors((current) => ({
+        ...current,
+        [order._id]: error instanceof Error ? error.message : t(tr.orderConfirmation.cancelError),
+      }));
+    } finally {
+      setCancellingOrderId(null);
+    }
+  }
 
   if (!isLoaded) {
     return (
@@ -127,10 +151,10 @@ export default function Account() {
                   </div>
                   <span
                     className={`text-xs font-semibold px-2 py-1 rounded capitalize ${
-                      STATUS_COLOURS[order.status] ?? "bg-stone-100 text-stone-700"
+                      STATUS_COLOURS[order.orderStatus ?? ""] ?? "bg-stone-100 text-stone-700"
                     }`}
                   >
-                    {order.status}
+                    {order.orderStatus ?? "new"}
                   </span>
                 </div>
 
@@ -141,14 +165,14 @@ export default function Account() {
                         {item.name}{" "}
                         <span className="text-muted">× {item.quantity}</span>
                       </span>
-                      <span>{(item.price * item.quantity).toFixed(2)} PLN</span>
+                      <span>{((item.unitPrice ?? item.price ?? 0) * item.quantity).toFixed(2)} {order.currency ?? "PLN"}</span>
                     </li>
                   ))}
                 </ul>
 
                 <div className="flex justify-between mt-3 pt-3 border-t border-stone-200 font-semibold text-sm">
                   <span>{t(tr.account.total)}</span>
-                  <span>{order.total.toFixed(2)} PLN</span>
+                  <span>{(Number.isFinite(order.total) ? order.total! : order.items.reduce((sum, item) => sum + (item.unitPrice ?? item.price ?? 0) * item.quantity, 0)).toFixed(2)} {order.currency ?? "PLN"}</span>
                 </div>
 
                 <p className="text-xs text-muted mt-2">
@@ -158,6 +182,27 @@ export default function Account() {
                     year: "numeric",
                   })}
                 </p>
+                {order.orderStatus === "cancelled" && <p className="text-sm mt-3 font-medium">{t(tr.orderConfirmation.orderCancelled)}</p>}
+                {order.refundStatus === "processing" && <p className="text-sm mt-2">{t(tr.orderConfirmation.refundProcessing)}</p>}
+                {order.refundStatus === "succeeded" || order.paymentStatus === "refunded"
+                  ? <p className="text-sm mt-2">{t(tr.orderConfirmation.refundSucceeded)}</p>
+                  : null}
+                {!USE_MOCK && (() => {
+                  const withinWindow = Date.now() - new Date(order.createdAt).getTime() <= 24 * 60 * 60 * 1000;
+                  const retryRefund = order.orderStatus === "cancelled" && (order.refundStatus === "failed" || (order.refundStatus === "processing" && !order.refundReference));
+                  const canCancel = retryRefund || (withinWindow && !["shipped", "delivered", "cancelled"].includes(order.orderStatus ?? ""));
+                  return <>
+                    {canCancel && <div className="mt-4 border-t border-stone-100 pt-3">
+                      <p className="text-xs text-muted">{t(tr.orderConfirmation.cancellationInfo)}</p>
+                      <button type="button" className="btn mt-3 disabled:opacity-50" disabled={cancellingOrderId === order._id} onClick={() => void cancelOrder(order)}>
+                        {cancellingOrderId === order._id
+                          ? t(tr.orderConfirmation.cancelling)
+                          : t(retryRefund ? tr.orderConfirmation.retryRefund : tr.orderConfirmation.cancelOrder)}
+                      </button>
+                    </div>}
+                    {cancelErrors[order._id] && <p className="text-sm text-red-700 mt-3">{cancelErrors[order._id]}</p>}
+                  </>;
+                })()}
                 {!USE_MOCK && <OrderMessage orderId={order._id} orderNumber={order.orderNumber || order._id} />}
               </div>
             ))}
