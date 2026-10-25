@@ -42,7 +42,7 @@ router.post("/webhook", async (req, res, next) => {
       if (orderId) {
         if ((event.type === "checkout.session.completed" && session.payment_status === "paid") || event.type === "checkout.session.async_payment_succeeded") {
           const order = await Order.findOneAndUpdate(
-            { _id: orderId, paymentStatus: { $nin: ["paid", "refunded"] } },
+            { _id: orderId, paymentStatus: { $nin: ["paid", "refunded", "cancelled"] } },
             { $set: { paymentStatus: "paid" } },
             { new: true },
           ).lean();

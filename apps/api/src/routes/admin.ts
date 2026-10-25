@@ -46,7 +46,7 @@ router.get("/orders", async (req, res, next) => {
 // PATCH /api/v1/admin/orders/:id
 const updateOrderSchema = z.object({
   orderStatus: z.enum(["new", "processing", "shipped", "delivered", "cancelled"]).optional(),
-  paymentStatus: z.enum(["pending", "paid", "failed", "refunded", "expired"]).optional(),
+  paymentStatus: z.enum(["pending", "paid", "failed", "refunded", "expired", "cancelled"]).optional(),
 });
 
 router.patch("/orders/:id", async (req, res, next) => {

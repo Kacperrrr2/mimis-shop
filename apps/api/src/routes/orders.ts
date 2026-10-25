@@ -8,6 +8,7 @@ import { canRetryPayment, checkoutRetryIdempotencyKey, checkoutSessionIsPaid } f
 import { queueOrderEmails } from "../services/email-delivery.js";
 
 const router = Router();
+const CANCELLATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // ── POST /api/v1/orders ────────────────────────────────────────────────────
 const createOrderSchema = z.object({
@@ -185,6 +186,123 @@ router.post("/:id/checkout", requireAuth, async (req, res, next) => {
   }
 });
 
+router.post("/:id/cancel", requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.auth!.userId;
+    let order = await Order.findOne({ _id: req.params.id, userId }).lean();
+    if (!order) return res.status(404).json({ message: "Order not found" });
+
+    const withinWindow = () => Date.now() - new Date(order!.createdAt).getTime() <= CANCELLATION_WINDOW_MS;
+    const refundRecovery = order.orderStatus === "cancelled" && order.cancellationReason === "requested_by_customer"
+      && order.paymentStatus === "paid" && ["processing", "failed"].includes(order.refundStatus ?? "");
+    if (!withinWindow() && !refundRecovery) {
+      return res.status(409).json({ message: "The 24-hour cancellation window has ended. Please contact us for help." });
+    }
+    if (["shipped", "delivered"].includes(order.orderStatus)) {
+      return res.status(409).json({ message: "This order has already shipped and cannot be cancelled here." });
+    }
+    if (order.paymentStatus === "refunded" || (order.orderStatus === "cancelled" && order.paymentStatus === "cancelled")) {
+      return res.json({ cancelled: true, refunded: order.paymentStatus === "refunded", refundStatus: order.refundStatus ?? null });
+    }
+
+    // Reconcile a pending order with Stripe before deciding whether a refund is due.
+    if (order.paymentStatus === "pending" && order.paymentReference) {
+      let session = await stripeService.retrieveCheckoutSession(order.paymentReference);
+      if (session.status === "open") {
+        try {
+          session = await stripeService.expireCheckoutSession(session.id);
+        } catch {
+          session = await stripeService.retrieveCheckoutSession(session.id);
+        }
+      }
+      if (checkoutSessionIsPaid(session.status, session.payment_status) && session.metadata?.orderId === String(order._id)) {
+        await Order.updateOne(
+          { _id: order._id, userId, paymentStatus: "pending", paymentReference: session.id },
+          { $set: { paymentStatus: "paid" } },
+        );
+        const reconciledOrder = await Order.findOne({ _id: order._id, userId }).lean();
+        if (!reconciledOrder) return res.status(404).json({ message: "Order not found" });
+        order = reconciledOrder;
+      } else if (session.status === "complete") {
+        return res.status(409).json({ message: "Payment is still processing. Please try cancelling again shortly." });
+      }
+    }
+
+    if (order.paymentStatus !== "paid") {
+      const cancelled = await Order.updateOne({
+        _id: order._id,
+        userId,
+        createdAt: { $gte: new Date(Date.now() - CANCELLATION_WINDOW_MS) },
+        paymentStatus: { $in: ["pending", "failed", "expired", "cancelled"] },
+        orderStatus: { $nin: ["shipped", "delivered"] },
+      }, { $set: { paymentStatus: "cancelled", orderStatus: "cancelled", cancelledAt: order.cancelledAt ?? new Date(), cancellationReason: "requested_by_customer" } });
+      if (!cancelled.matchedCount) return res.status(409).json({ message: "This order can no longer be cancelled here." });
+      return res.json({ cancelled: true, refunded: false, refundStatus: null });
+    }
+
+    if (!order.paymentReference) return res.status(409).json({ message: "We could not find the payment for this order. Please contact us." });
+    const session = await stripeService.retrieveCheckoutSession(order.paymentReference);
+    if (!checkoutSessionIsPaid(session.status, session.payment_status) || session.metadata?.orderId !== String(order._id)) {
+      return res.status(409).json({ message: "Stripe has not confirmed payment for this order yet." });
+    }
+    const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+    if (!paymentIntent) return res.status(409).json({ message: "We could not find the payment for this order. Please contact us." });
+
+    const now = new Date();
+    const claimed = await Order.findOneAndUpdate({
+      _id: order._id,
+      userId,
+      createdAt: refundRecovery ? order.createdAt : { $gte: new Date(now.getTime() - CANCELLATION_WINDOW_MS) },
+      paymentStatus: "paid",
+      orderStatus: { $nin: ["shipped", "delivered"] },
+      refundStatus: { $ne: "succeeded" },
+      $or: [{ refundLockUntil: { $exists: false } }, { refundLockUntil: null }, { refundLockUntil: { $lt: now } }],
+    }, {
+      $set: { orderStatus: "cancelled", cancelledAt: order.cancelledAt ?? now, cancellationReason: "requested_by_customer", refundLockUntil: new Date(now.getTime() + 2 * 60_000) },
+    }, { new: true }).lean();
+
+    if (!claimed) {
+      const current = await Order.findOne({ _id: order._id, userId }).lean();
+      if (current?.refundStatus === "succeeded" || current?.paymentStatus === "refunded") {
+        return res.json({ cancelled: true, refunded: true, refundStatus: "succeeded" });
+      }
+      return res.status(409).json({ message: "Cancellation or refund is already being processed. Refresh this order shortly." });
+    }
+
+    const retryingRefund = claimed.refundStatus === "processing" && Boolean(claimed.refundIdempotencyKey);
+    const attempt = retryingRefund ? claimed.refundAttempt ?? 1 : (claimed.refundAttempt ?? 0) + 1;
+    const idempotencyKey = retryingRefund ? claimed.refundIdempotencyKey! : `order:${claimed._id}:refund:${attempt}`;
+    await Order.updateOne({ _id: claimed._id }, {
+      $set: {
+        orderStatus: "cancelled",
+        refundStatus: "processing",
+        refundAttempt: attempt,
+        refundIdempotencyKey: idempotencyKey,
+      },
+    });
+
+    try {
+      const refund = await stripeService.createOrderRefund(paymentIntent, String(claimed._id), attempt);
+      const refundStatus = refund.status === "succeeded" ? "succeeded" : ["failed", "canceled"].includes(refund.status ?? "") ? "failed" : "processing";
+      await Order.updateOne({ _id: claimed._id }, {
+        $set: {
+          refundReference: refund.id,
+          refundStatus,
+          ...(refundStatus === "succeeded" ? { paymentStatus: "refunded" } : {}),
+        },
+        $unset: { refundLockUntil: 1, ...(refundStatus === "failed" ? { refundIdempotencyKey: 1 } : {}) },
+      });
+      return res.json({ cancelled: true, refunded: refundStatus === "succeeded", refundStatus });
+    } catch (error) {
+      // Keep the same idempotency key so a client retry can recover the Stripe result without duplicating a refund.
+      await Order.updateOne({ _id: claimed._id }, { $unset: { refundLockUntil: 1 } });
+      throw error;
+    }
+  } catch (e) {
+    next(e);
+  }
+});
+
 // ── GET /api/v1/orders/me ──────────────────────────────────────────────────
 router.get("/me", requireAuth, async (req, res, next) => {
   try {
@@ -203,13 +321,29 @@ router.get("/me", requireAuth, async (req, res, next) => {
 // ── GET /api/v1/orders/:id ─────────────────────────────────────────────────
 router.get("/:id", requireAuth, async (req, res, next) => {
   try {
-    const order = await Order.findOne({
+    let order = await Order.findOne({
       _id: req.params.id,
       userId: req.auth!.userId,
     }).lean();
 
     if (!order) return res.status(404).json({ message: "Order not found" });
-    res.json({ order });
+    if (order.refundStatus === "processing" && order.refundReference) {
+      try {
+        const refund = await stripeService.retrieveOrderRefund(order.refundReference);
+        const refundStatus = refund.status === "succeeded" ? "succeeded" : ["failed", "canceled"].includes(refund.status ?? "") ? "failed" : "processing";
+        await Order.updateOne({ _id: order._id, refundReference: refund.id }, {
+          $set: {
+            refundStatus,
+            ...(refundStatus === "succeeded" ? { paymentStatus: "refunded" } : {}),
+          },
+          $unset: { ...(refundStatus === "failed" ? { refundIdempotencyKey: 1 } : {}) },
+        });
+        order = await Order.findById(order._id).lean();
+      } catch (error) {
+        console.error("Could not refresh Stripe refund status:", error);
+      }
+    }
+    res.set("Cache-Control", "no-store").json({ order });
   } catch (e) {
     next(e);
   }

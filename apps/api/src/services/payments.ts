@@ -56,6 +56,22 @@ export async function retrieveCheckoutSession(sessionId: string) {
   return stripe.checkout.sessions.retrieve(sessionId);
 }
 
+export async function expireCheckoutSession(sessionId: string) {
+  return stripe.checkout.sessions.expire(sessionId);
+}
+
+export async function createOrderRefund(paymentIntentId: string, orderId: string, attempt: number) {
+  return stripe.refunds.create({
+    payment_intent: paymentIntentId,
+    reason: "requested_by_customer",
+    metadata: { orderId },
+  }, { idempotencyKey: `order:${orderId}:refund:${attempt}` });
+}
+
+export async function retrieveOrderRefund(refundId: string) {
+  return stripe.refunds.retrieve(refundId);
+}
+
 // ── Verify Stripe webhook signature ───────────────────────────────────────
 export function constructWebhookEvent(payload: Buffer, signature: string) {
   return stripe.webhooks.constructEvent(payload, signature, env.STRIPE_WEBHOOK_SECRET);
@@ -69,4 +85,4 @@ export type CreatePaymentInput = {
   returnUrl: string;
 };
 
-export const stripeService = { createCheckoutSession, retrieveCheckoutSession, constructWebhookEvent };
+export const stripeService = { createCheckoutSession, retrieveCheckoutSession, expireCheckoutSession, createOrderRefund, retrieveOrderRefund, constructWebhookEvent };

@@ -13,6 +13,8 @@ type Order = {
   total: number;
   paymentStatus: string;
   orderStatus: string;
+  refundStatus?: string;
+  refundReference?: string;
   items: { name: string; quantity: number; unitPrice: number; customization?: { designChoice?: string; text?: string; magnetType?: string; size?: string } }[];
   createdAt: string;
 };
@@ -31,6 +33,9 @@ export default function OrderConfirmation() {
   const [error, setError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const [refreshCount, setRefreshCount] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -48,7 +53,8 @@ export default function OrderConfirmation() {
             clear();
             if (user?.id) localStorage.removeItem(`mimi-pending-order:${user.id}`);
           }
-        } else if (attempts < 8) {
+        }
+        if ((data.order.paymentStatus !== "paid" || data.order.refundStatus === "processing") && attempts < 8) {
           attempts += 1;
           timer = setTimeout(loadOrder, 2500);
         }
@@ -58,7 +64,7 @@ export default function OrderConfirmation() {
     };
     void loadOrder();
     return () => { active = false; if (timer) clearTimeout(timer); };
-  }, [id, status, user?.id]);
+  }, [id, status, user?.id, refreshCount]);
 
   async function retryPayment() {
     if (!id) return;
@@ -71,6 +77,27 @@ export default function OrderConfirmation() {
     } catch (e: any) {
       setRetryError(e.message || t(tr.orderConfirmation.tryAgainError));
       setRetrying(false);
+    }
+  }
+
+  async function cancelOrder() {
+    if (!id || !window.confirm(t(tr.orderConfirmation.cancelConfirm))) return;
+    setCancelling(true);
+    setCancelError("");
+    try {
+      const result = await authApi<{ refunded: boolean; refundStatus: string | null }>(`/orders/${id}/cancel`, { method: "POST" });
+      setOrder((current) => current ? {
+        ...current,
+        orderStatus: "cancelled",
+        paymentStatus: result.refunded ? "refunded" : current.paymentStatus === "paid" ? "paid" : "cancelled",
+        refundStatus: result.refundStatus ?? undefined,
+      } : current);
+      if (result.refundStatus === "processing") setRefreshCount((count) => count + 1);
+      if (user?.id) localStorage.removeItem(`mimi-pending-order:${user.id}`);
+    } catch (e: any) {
+      setCancelError(e.message || t(tr.orderConfirmation.cancelError));
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -93,6 +120,9 @@ export default function OrderConfirmation() {
 
   const canRetry = ["pending", "failed", "expired"].includes(order.paymentStatus);
   const isCancelled = status === "cancelled" && order.paymentStatus !== "paid";
+  const cancellationWindowOpen = Date.now() - new Date(order.createdAt).getTime() <= 24 * 60 * 60 * 1000;
+  const canRetryRefund = order.orderStatus === "cancelled" && (order.refundStatus === "failed" || (order.refundStatus === "processing" && !order.refundReference));
+  const canCancelOrder = canRetryRefund || (cancellationWindowOpen && !["shipped", "delivered", "cancelled"].includes(order.orderStatus));
 
   return (
     <div className="container py-12 max-w-2xl">
@@ -151,6 +181,21 @@ export default function OrderConfirmation() {
           <span>{order.total.toFixed(2)} PLN</span>
         </div>
       </div>
+
+      <section className="mt-6 border border-stone-200 bg-stone-50 p-5 text-sm">
+        <h2 className="font-semibold">{t(tr.orderConfirmation.cancellationInfoTitle)}</h2>
+        <p className="mt-2 text-muted">{t(tr.orderConfirmation.cancellationInfo)}</p>
+        {order.orderStatus === "cancelled" && <p className="mt-3 font-medium">{t(tr.orderConfirmation.orderCancelled)}</p>}
+        {order.refundStatus === "processing" && <p className="mt-2">{t(tr.orderConfirmation.refundProcessing)}</p>}
+        {order.refundStatus === "succeeded" || order.paymentStatus === "refunded"
+          ? <p className="mt-2">{t(tr.orderConfirmation.refundSucceeded)}</p>
+          : null}
+        {canCancelOrder && <button onClick={cancelOrder} disabled={cancelling} className="btn mt-4 disabled:opacity-50">
+          {cancelling ? t(tr.orderConfirmation.cancelling) : t(canRetryRefund ? tr.orderConfirmation.retryRefund : tr.orderConfirmation.cancelOrder)}
+        </button>}
+        {order.orderStatus !== "cancelled" && !cancellationWindowOpen && <p className="mt-3 text-muted">{t(tr.orderConfirmation.cancellationWindowEnded)}</p>}
+        {cancelError && <p className="mt-3 text-red-700">{cancelError}</p>}
+      </section>
 
       <div className="flex gap-3 mt-8">
         <Link to="/shop" className="btn">{t(tr.orderConfirmation.continueShopping)}</Link>

@@ -218,6 +218,17 @@ const t = {
 
   // ── Order Confirmation ────────────────────────────────────────────────────
   orderConfirmation: {
+    cancellationInfoTitle: { en: "Cancel or refund this order", pl: "Anulowanie zamówienia i zwrot płatności" },
+    cancellationInfo: { en: "Made-to-order items can be cancelled within 24 hours of ordering. If you have paid, we request a refund to your original payment method. Your bank may take additional time to post it. This 24-hour option is separate from any rights provided by law.", pl: "Produkty wykonywane na zamówienie można anulować w ciągu 24 godzin od złożenia zamówienia. Jeśli płatność została dokonana, zlecimy zwrot tą samą metodą. Bank może potrzebować dodatkowego czasu na zaksięgowanie zwrotu. Ta 24-godzinna możliwość jest niezależna od praw wynikających z przepisów." },
+    cancelOrder: { en: "Cancel order", pl: "Anuluj zamówienie" },
+    retryRefund: { en: "Retry refund", pl: "Ponów zwrot" },
+    cancelling: { en: "Cancelling…", pl: "Anulowanie…" },
+    cancelConfirm: { en: "Cancel this order? If you paid, a refund will be requested to your original payment method.", pl: "Anulować to zamówienie? Jeśli płatność została dokonana, zlecimy zwrot tą samą metodą." },
+    cancelError: { en: "Could not cancel this order. Please try again or contact us.", pl: "Nie udało się anulować zamówienia. Spróbuj ponownie lub skontaktuj się z nami." },
+    orderCancelled: { en: "This order has been cancelled.", pl: "To zamówienie zostało anulowane." },
+    refundProcessing: { en: "Your refund has been requested and is processing.", pl: "Zwrot został zlecony i jest przetwarzany." },
+    refundSucceeded: { en: "Your refund was processed to the original payment method. Your bank may take additional time to show it.", pl: "Zwrot został zrealizowany tą samą metodą płatności. Bank może potrzebować dodatkowego czasu, aby go wyświetlić." },
+    cancellationWindowEnded: { en: "The 24-hour cancellation option has ended. Contact us if you need help.", pl: "Minął 24-godzinny okres anulowania. Skontaktuj się z nami, jeśli potrzebujesz pomocy." },
     retrying: { en: "Preparing secure payment…", pl: "Przygotowywanie bezpiecznej płatności…" },
     tryAgainError: { en: "Could not restart payment. Please try again.", pl: "Nie udało się ponowić płatności. Spróbuj ponownie." },
     paymentFailed: { en: "Payment was not completed. You can retry payment for this order.", pl: "Płatność nie została zakończona. Możesz ponowić płatność za to zamówienie." },
