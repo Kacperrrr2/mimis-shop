@@ -4,6 +4,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { Order } from "../models/Order.js";
 import { Product } from "../models/Product.js";
 import { stripeService } from "../services/payments.js";
+import { canRetryPayment, checkoutRetryIdempotencyKey } from "../services/checkout-retry.js";
 
 const router = Router();
 
@@ -111,6 +112,56 @@ router.post("/", requireAuth, async (req, res, next) => {
       orderNumber: order.orderNumber,
       checkoutUrl: session.url,
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Resume payment on an existing unpaid order instead of creating another order.
+router.post("/:id/checkout", requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.auth!.userId;
+    const existing = await Order.findOne({ _id: req.params.id, userId }).lean();
+    if (!existing) return res.status(404).json({ message: "Order not found" });
+    if (!canRetryPayment(existing.paymentStatus)) {
+      return res.status(409).json({ message: "This order cannot be paid again" });
+    }
+
+    if (existing.paymentStatus === "pending" && existing.paymentReference) {
+      const session = await stripeService.retrieveCheckoutSession(existing.paymentReference);
+      if (session.status === "open" && session.url) return res.json({ checkoutUrl: session.url });
+      if (session.status === "complete") {
+        return res.status(409).json({ message: "Payment is still being confirmed. Refresh the order shortly." });
+      }
+    }
+
+    const now = new Date();
+    const order = await Order.findOneAndUpdate({
+      _id: req.params.id,
+      userId,
+      paymentStatus: { $in: ["pending", "failed", "expired"] },
+      $or: [{ checkoutLockUntil: { $exists: false } }, { checkoutLockUntil: null }, { checkoutLockUntil: { $lt: now } }],
+    }, { $set: { checkoutLockUntil: new Date(now.getTime() + 2 * 60_000) }, $inc: { checkoutAttempt: 1 } }, { new: true }).lean();
+    if (!order) return res.status(409).json({ message: "Payment retry is already being prepared. Please try again shortly." });
+
+    try {
+      const session = await stripeService.createCheckoutSession({
+        orderId: String(order._id),
+        orderNumber: order.orderNumber!,
+        items: (order.items ?? []).map((item: any) => ({ name: item.name, quantity: item.quantity, unitPrice: item.unitPrice })),
+        shipping: order.shipping ?? 0,
+        customerEmail: (order.customer as any)?.email ?? "",
+        returnUrl: `${process.env.WEB_ORIGIN}/order/${order._id}`,
+      }, checkoutRetryIdempotencyKey(String(order._id), order.checkoutAttempt));
+      await Order.updateOne({ _id: order._id }, {
+        $set: { paymentReference: session.id, paymentStatus: "pending" },
+        $unset: { checkoutLockUntil: 1 },
+      });
+      return res.json({ checkoutUrl: session.url });
+    } catch (error) {
+      await Order.updateOne({ _id: order._id }, { $unset: { checkoutLockUntil: 1 } });
+      throw error;
+    }
   } catch (e) {
     next(e);
   }

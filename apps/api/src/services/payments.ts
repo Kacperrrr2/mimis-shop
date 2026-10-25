@@ -17,7 +17,7 @@ export type CheckoutSessionInput = {
 };
 
 // ── Create a Stripe Checkout Session ──────────────────────────────────────
-export async function createCheckoutSession(input: CheckoutSessionInput) {
+export async function createCheckoutSession(input: CheckoutSessionInput, idempotencyKey?: string) {
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = input.items.map((item) => ({
     price_data: {
       currency: "pln",
@@ -47,9 +47,13 @@ export async function createCheckoutSession(input: CheckoutSessionInput) {
     success_url: `${input.returnUrl}?status=success`,
     cancel_url: `${input.returnUrl}?status=cancelled`,
     payment_method_types: ["card", "blik", "p24"],
-  });
+  }, idempotencyKey ? { idempotencyKey } : undefined);
 
   return session;
+}
+
+export async function retrieveCheckoutSession(sessionId: string) {
+  return stripe.checkout.sessions.retrieve(sessionId);
 }
 
 // ── Verify Stripe webhook signature ───────────────────────────────────────
@@ -65,4 +69,4 @@ export type CreatePaymentInput = {
   returnUrl: string;
 };
 
-export const stripeService = { createCheckoutSession, constructWebhookEvent };
+export const stripeService = { createCheckoutSession, retrieveCheckoutSession, constructWebhookEvent };

@@ -9,6 +9,7 @@ const orderSchema = new Schema({
   customer: Schema.Types.Mixed, items: [orderItem], shippingAddress: Schema.Types.Mixed, billingAddress: Schema.Types.Mixed,
   subtotal: Number, shipping: Number, discount: Number, tax: Number, total: Number, currency: { type: String, default: "PLN" },
   paymentStatus: { type: String, default: "pending", index: true }, paymentReference: String,
+  checkoutAttempt: { type: Number, default: 0 }, checkoutLockUntil: Date,
   orderStatus: { type: String, default: "new", index: true }, customerNotes: String
 }, { timestamps: true });
 export const Order = model("Order", orderSchema);

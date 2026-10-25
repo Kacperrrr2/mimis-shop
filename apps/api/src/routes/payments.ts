@@ -3,6 +3,7 @@ import { stripeService } from "../services/payments.js";
 import { Order } from "../models/Order.js";
 import { StripeEvent } from "../models/StripeEvent.js";
 import { queueOrderEmails } from "../services/email-delivery.js";
+import { isCurrentCheckoutFailure } from "../services/checkout-retry.js";
 
 const router = Router();
 const LEASE_MS = 5 * 60_000;
@@ -54,9 +55,15 @@ router.post("/webhook", async (req, res, next) => {
             await queueOrderEmails(orderId);
           }
         } else if (event.type === "checkout.session.async_payment_failed") {
-          await Order.updateOne({ _id: orderId, paymentStatus: "pending" }, { $set: { paymentStatus: "failed" } });
+          const order = await Order.findOne({ _id: orderId }).select("paymentStatus paymentReference").lean();
+          if (order && isCurrentCheckoutFailure(order.paymentStatus, order.paymentReference, session.id)) {
+            await Order.updateOne({ _id: orderId, paymentStatus: "pending", paymentReference: session.id }, { $set: { paymentStatus: "failed" } });
+          }
         } else if (event.type === "checkout.session.expired") {
-          await Order.updateOne({ _id: orderId, paymentStatus: "pending" }, { $set: { paymentStatus: "expired" } });
+          const order = await Order.findOne({ _id: orderId }).select("paymentStatus paymentReference").lean();
+          if (order && isCurrentCheckoutFailure(order.paymentStatus, order.paymentReference, session.id)) {
+            await Order.updateOne({ _id: orderId, paymentStatus: "pending", paymentReference: session.id }, { $set: { paymentStatus: "expired" } });
+          }
         }
       }
     }

@@ -218,6 +218,9 @@ const t = {
 
   // ── Order Confirmation ────────────────────────────────────────────────────
   orderConfirmation: {
+    retrying: { en: "Preparing secure payment…", pl: "Przygotowywanie bezpiecznej płatności…" },
+    tryAgainError: { en: "Could not restart payment. Please try again.", pl: "Nie udało się ponowić płatności. Spróbuj ponownie." },
+    paymentFailed: { en: "Payment was not completed. You can retry payment for this order.", pl: "Płatność nie została zakończona. Możesz ponowić płatność za to zamówienie." },
     loading: { en: "Loading order…", pl: "Ładowanie zamówienia…" },
     loadError: { en: "Could not load order.", pl: "Nie udało się załadować zamówienia." },
     backToShop: { en: "Back to shop", pl: "Wróć do sklepu" },

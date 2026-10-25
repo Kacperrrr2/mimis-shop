@@ -14,7 +14,7 @@ type OrderResponse = {
 };
 
 export default function Checkout() {
-  const { items, total, clear } = useCart();
+  const { items, total } = useCart();
   const { isSignedIn, user } = useUser();
   const navigate = useNavigate();
   const authApi = useApi();
@@ -44,6 +44,19 @@ export default function Checkout() {
     setError("");
 
     try {
+      const pendingOrderKey = `mimi-pending-order:${user!.id}`;
+      const pendingOrderId = localStorage.getItem(pendingOrderKey);
+      if (pendingOrderId) {
+        try {
+          const retry = await authApi<{ checkoutUrl: string }>(`/orders/${pendingOrderId}/checkout`, { method: "POST" });
+          window.location.href = retry.checkoutUrl;
+          return;
+        } catch (retryError: any) {
+          if (retryError.message !== "This order cannot be paid again") throw retryError;
+          localStorage.removeItem(pendingOrderKey);
+        }
+      }
+
       const result = await authApi<OrderResponse>("/orders", {
         method: "POST",
         body: JSON.stringify({
@@ -64,7 +77,7 @@ export default function Checkout() {
         }),
       });
 
-      clear();
+      localStorage.setItem(pendingOrderKey, result.orderId);
       window.location.href = result.checkoutUrl;
     } catch (err: any) {
       setError(err.message || t(tr.checkout.errorGeneric));
