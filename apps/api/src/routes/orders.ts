@@ -4,7 +4,8 @@ import { requireAuth } from "../middleware/auth.js";
 import { Order } from "../models/Order.js";
 import { Product } from "../models/Product.js";
 import { stripeService } from "../services/payments.js";
-import { canRetryPayment, checkoutRetryIdempotencyKey } from "../services/checkout-retry.js";
+import { canRetryPayment, checkoutRetryIdempotencyKey, checkoutSessionIsPaid } from "../services/checkout-retry.js";
+import { queueOrderEmails } from "../services/email-delivery.js";
 
 const router = Router();
 
@@ -123,6 +124,10 @@ router.post("/:id/checkout", requireAuth, async (req, res, next) => {
     const userId = req.auth!.userId;
     const existing = await Order.findOne({ _id: req.params.id, userId }).lean();
     if (!existing) return res.status(404).json({ message: "Order not found" });
+    if (existing.paymentStatus === "paid") {
+      await queueOrderEmails(String(existing._id));
+      return res.json({ checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existing._id}?status=success`, alreadyPaid: true });
+    }
     if (!canRetryPayment(existing.paymentStatus)) {
       return res.status(409).json({ message: "This order cannot be paid again" });
     }
@@ -130,6 +135,19 @@ router.post("/:id/checkout", requireAuth, async (req, res, next) => {
     if (existing.paymentStatus === "pending" && existing.paymentReference) {
       const session = await stripeService.retrieveCheckoutSession(existing.paymentReference);
       if (session.status === "open" && session.url) return res.json({ checkoutUrl: session.url });
+      if (checkoutSessionIsPaid(session.status, session.payment_status) && session.metadata?.orderId === String(existing._id)) {
+        await Order.updateOne(
+          { _id: existing._id, userId, paymentStatus: { $nin: ["paid", "refunded"] }, paymentReference: session.id },
+          { $set: { paymentStatus: "paid" } },
+        );
+        const current = await Order.findOne({ _id: existing._id, userId }).lean();
+        if (current?.paymentStatus !== "paid") {
+          return res.status(409).json({ message: "Payment is still being confirmed. Refresh the order shortly." });
+        }
+        await Order.updateOne({ _id: existing._id, orderStatus: "new" }, { $set: { orderStatus: "processing" } });
+        await queueOrderEmails(String(existing._id));
+        return res.json({ checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existing._id}?status=success`, alreadyPaid: true });
+      }
       if (session.status === "complete") {
         return res.status(409).json({ message: "Payment is still being confirmed. Refresh the order shortly." });
       }
