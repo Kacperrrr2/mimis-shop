@@ -35,12 +35,6 @@ export default function Header() {
 
   return (
     <>
-      <div className="border-b border-stone-200 bg-[#f7f2ed] text-xs">
-        <div className="container flex justify-around py-2">
-          <span>{t(tr.header.topBanner)}</span>
-        </div>
-      </div>
-
       <header className="bg-white/90 backdrop-blur sticky top-0 z-30 border-b border-stone-100">
         <div className="container h-20 flex items-center justify-between">
           {/* Logo */}

@@ -25,7 +25,9 @@ export async function api<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ message: "Request failed" }));
-    throw new Error(body.message || "Request failed");
+    const error = new Error(body.message || "Request failed");
+    Object.assign(error, body);
+    throw error;
   }
 
   if (res.status === 204) return undefined as T;

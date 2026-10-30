@@ -6,12 +6,29 @@ import { Product } from "../models/Product.js";
 import { stripeService } from "../services/payments.js";
 import { canRetryPayment, checkoutRetryIdempotencyKey, checkoutSessionIsPaid } from "../services/checkout-retry.js";
 import { queueOrderEmails } from "../services/email-delivery.js";
+import { env } from "../config/env.js";
 
 const router = Router();
 const CANCELLATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+function isCustomerDesignUrl(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    const path = decodeURIComponent(url.pathname).split("/").filter(Boolean);
+    return url.protocol === "https:"
+      && url.hostname === `${env.CLOUDINARY_CLOUD_NAME}.res.cloudinary.com`
+      && !url.username && !url.password && !url.port && !url.search && !url.hash
+      && (path[0] === "image" || path[0] === "raw") && path[1] === "upload"
+      && path.includes("mimi-shop") && path.includes("designs");
+  } catch {
+    return false;
+  }
+}
+
 // ── POST /api/v1/orders ────────────────────────────────────────────────────
 const createOrderSchema = z.object({
+  checkoutRequestId: z.string().uuid(),
   items: z.array(
     z.object({
       productId: z.string().min(1),
@@ -38,6 +55,41 @@ const createOrderSchema = z.object({
 router.post("/", requireAuth, async (req, res, next) => {
   try {
     const data = createOrderSchema.parse(req.body);
+    const userId = req.auth!.userId;
+
+    // Reuse an order created by an earlier request whose response was lost.
+    const existingOrder = await Order.findOne({ userId, checkoutRequestId: data.checkoutRequestId }).lean();
+    if (existingOrder) {
+      if (existingOrder.paymentStatus === "paid") {
+        await queueOrderEmails(String(existingOrder._id));
+        return res.json({
+          orderId: existingOrder._id,
+          orderNumber: existingOrder.orderNumber,
+          checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existingOrder._id}?status=success`,
+        });
+      }
+      if (!canRetryPayment(existingOrder.paymentStatus)) {
+        return res.status(409).json({ message: "This order cannot be paid again", orderId: existingOrder._id });
+      }
+      if (existingOrder.paymentReference) {
+        const session = await stripeService.retrieveCheckoutSession(existingOrder.paymentReference);
+        if (session.status === "open" && session.url) {
+          return res.json({ orderId: existingOrder._id, orderNumber: existingOrder.orderNumber, checkoutUrl: session.url });
+        }
+        if (checkoutSessionIsPaid(session.status, session.payment_status) && session.metadata?.orderId === String(existingOrder._id)) {
+          await Order.updateOne({ _id: existingOrder._id, paymentStatus: { $nin: ["paid", "refunded"] }, paymentReference: session.id }, {
+            $set: { paymentStatus: "paid", orderStatus: "processing" },
+          });
+          await queueOrderEmails(String(existingOrder._id));
+          return res.json({ orderId: existingOrder._id, orderNumber: existingOrder.orderNumber, checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existingOrder._id}?status=success` });
+        }
+        // Give the browser the order ID so it can resume checkout if this session expired.
+        return res.status(409).json({ message: "This checkout session is no longer open. Submit again to resume payment.", orderId: existingOrder._id });
+      }
+      // No Stripe reference means session creation failed or the response was lost.
+      // The retry endpoint reuses attempt 0's Stripe idempotency key in this case.
+      return res.status(409).json({ message: "Checkout is being recovered. Submit again to resume payment.", orderId: existingOrder._id });
+    }
 
     // Fetch all products in one query
     const productIds = [...new Set(data.items.map((i) => i.productId))];
@@ -49,6 +101,10 @@ router.post("/", requireAuth, async (req, res, next) => {
 
     for (const item of data.items) {
       const product = products.find((p) => String(p._id) === item.productId)!;
+      const designUrl = item.customization?.designUrl;
+      if (designUrl !== undefined && (!product.customizationOptions?.upload || !isCustomerDesignUrl(designUrl))) {
+        return res.status(400).json({ message: "Invalid design upload for this product" });
+      }
       for (const option of product.options ?? []) {
         const selected = item.customization?.[option.name];
         if (selected === undefined || !option.values.includes(String(selected))) {
@@ -77,37 +133,51 @@ router.post("/", requireAuth, async (req, res, next) => {
     // Generate unique order number
     const orderNumber = `MM-${Date.now()}-${Math.floor(Math.random() * 1000).toString().padStart(3, "0")}`;
 
-    const order = await Order.create({
-      orderNumber,
-      userId: req.auth!.userId,
-      customer: data.customer,
-      items: orderItems,
-      shippingAddress: data.shippingAddress,
-      subtotal: Math.round(subtotal * 100) / 100,
-      shipping: Math.round(shipping * 100) / 100,
-      total: Math.round(total * 100) / 100,
-      currency: "PLN",
-      paymentStatus: "pending",
-      orderStatus: "new",
-      customerNotes: data.customerNotes,
-    });
+    let order: any;
+    try {
+      order = await Order.create({
+        orderNumber,
+        userId,
+        checkoutRequestId: data.checkoutRequestId,
+        customer: data.customer,
+        items: orderItems,
+        shippingAddress: data.shippingAddress,
+        subtotal: Math.round(subtotal * 100) / 100,
+        shipping: Math.round(shipping * 100) / 100,
+        total: Math.round(total * 100) / 100,
+        currency: "PLN",
+        paymentStatus: "pending",
+        orderStatus: "new",
+        customerNotes: data.customerNotes,
+      });
+    } catch (error: any) {
+      // Concurrent submissions with the same key can race to insert. The unique
+      // index makes one win; the other request continues with that same order.
+      if (error?.code !== 11000) throw error;
+      order = await Order.findOne({ userId, checkoutRequestId: data.checkoutRequestId }).lean();
+      if (!order) throw error;
+      return res.status(409).json({ message: "Checkout is being recovered. Submit again to resume payment.", orderId: order._id });
+    }
 
     // Create Stripe Checkout Session
-    const session = await stripeService.createCheckoutSession({
-      orderId: String(order._id),
-      orderNumber: order.orderNumber!,
-      items: orderItems.map((i) => ({
-        name: i.name,
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-      })),
-      shipping,
-      customerEmail: data.customer.email,
-      returnUrl: `${process.env.WEB_ORIGIN}/order/${order._id}`,
-    });
+    let session;
+    try {
+      session = await stripeService.createCheckoutSession({
+        orderId: String(order._id),
+        orderNumber: order.orderNumber!,
+        items: orderItems.map((i) => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })),
+        shipping,
+        customerEmail: data.customer.email,
+        returnUrl: `${process.env.WEB_ORIGIN}/order/${order._id}`,
+      }, checkoutRetryIdempotencyKey(String(order._id), order.checkoutAttempt ?? 0));
 
-    // Save Stripe session ID as payment reference
-    await Order.findByIdAndUpdate(order._id, { paymentReference: session.id });
+      await Order.updateOne({ _id: order._id, checkoutRequestId: data.checkoutRequestId }, { $set: { paymentReference: session.id } });
+    } catch (error) {
+      // Keep the order and return its ID. The client can resume it, while a
+      // repeated POST with the same request ID recovers the same Stripe session.
+      console.error(`Could not create Checkout Session for order ${order._id}:`, error);
+      return res.status(502).json({ message: "We could not start payment. Submit again to retry this order.", orderId: order._id });
+    }
 
     res.status(201).json({
       orderId: order._id,
@@ -160,7 +230,7 @@ router.post("/:id/checkout", requireAuth, async (req, res, next) => {
       userId,
       paymentStatus: { $in: ["pending", "failed", "expired"] },
       $or: [{ checkoutLockUntil: { $exists: false } }, { checkoutLockUntil: null }, { checkoutLockUntil: { $lt: now } }],
-    }, { $set: { checkoutLockUntil: new Date(now.getTime() + 2 * 60_000) }, $inc: { checkoutAttempt: 1 } }, { new: true }).lean();
+    }, { $set: { checkoutLockUntil: new Date(now.getTime() + 2 * 60_000) }, $inc: { checkoutAttempt: existing.paymentReference ? 1 : 0 } }, { new: true }).lean();
     if (!order) return res.status(409).json({ message: "Payment retry is already being prepared. Please try again shortly." });
 
     try {

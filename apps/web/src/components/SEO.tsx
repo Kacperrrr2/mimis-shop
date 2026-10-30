@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 
 const SITE_NAME = "MIMI Print Studio";
-const SITE_URL = "https://mimishop.pl";
+const SITE_URL = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/+$/, "");
 const DEFAULT_IMAGE = "https://res.cloudinary.com/bsnpisbh/image/upload/f_auto,q_auto/mimi-shop/site/hero-img";
 const DEFAULT_DESCRIPTION =
   "Personalized magnets, tote bags and creative kits for meaningful moments and memorable brands. Custom printing in Poland.";

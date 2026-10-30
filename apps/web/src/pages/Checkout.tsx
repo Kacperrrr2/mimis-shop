@@ -57,9 +57,14 @@ export default function Checkout() {
         }
       }
 
+      const checkoutRequestKey = `mimi-checkout-request:${user!.id}`;
+      const checkoutRequestId = localStorage.getItem(checkoutRequestKey) ?? crypto.randomUUID();
+      localStorage.setItem(checkoutRequestKey, checkoutRequestId);
+
       const result = await authApi<OrderResponse>("/orders", {
         method: "POST",
         body: JSON.stringify({
+          checkoutRequestId,
           items: items.map((i) => ({ productId: i.productId ?? i.id.split("-")[0], quantity: i.quantity, customization: i.customization })),
           customer: {
             email: f.get("email") as string,
@@ -78,8 +83,13 @@ export default function Checkout() {
       });
 
       localStorage.setItem(pendingOrderKey, result.orderId);
+      localStorage.removeItem(checkoutRequestKey);
       window.location.href = result.checkoutUrl;
     } catch (err: any) {
+      if (err.orderId) {
+        localStorage.setItem(`mimi-pending-order:${user!.id}`, err.orderId);
+        localStorage.removeItem(`mimi-checkout-request:${user!.id}`);
+      }
       setError(err.message || t(tr.checkout.errorGeneric));
     } finally {
       setLoading(false);

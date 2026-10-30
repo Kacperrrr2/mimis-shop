@@ -6,6 +6,7 @@ const orderItem = new Schema({
 const orderSchema = new Schema({
   orderNumber: { type: String, unique: true, index: true },
   userId: { type: String, index: true }, // Clerk user ID (e.g. user_xxx)
+  checkoutRequestId: String,
   customer: Schema.Types.Mixed, items: [orderItem], shippingAddress: Schema.Types.Mixed, billingAddress: Schema.Types.Mixed,
   subtotal: Number, shipping: Number, discount: Number, tax: Number, total: Number, currency: { type: String, default: "PLN" },
   paymentStatus: { type: String, default: "pending", index: true }, paymentReference: String,
@@ -15,4 +16,8 @@ const orderSchema = new Schema({
   refundStatus: { type: String, enum: ["processing", "succeeded", "failed"] }, refundReference: String,
   refundAttempt: { type: Number, default: 0 }, refundIdempotencyKey: String, refundLockUntil: Date,
 }, { timestamps: true });
+orderSchema.index(
+  { userId: 1, checkoutRequestId: 1 },
+  { unique: true, partialFilterExpression: { checkoutRequestId: { $type: "string" } } },
+);
 export const Order = model("Order", orderSchema);

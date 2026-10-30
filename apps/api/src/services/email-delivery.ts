@@ -42,13 +42,17 @@ export async function deliverPendingEmails() {
           postalCode: shippingAddress.postalCode ?? "", country: shippingAddress.country ?? "",
         },
       };
+      let providerId: string;
       if (delivery.kind === "customer") {
         if (!data.customerEmail) throw new Error("Customer email is missing");
-        await sendOrderConfirmation(data);
+        providerId = await sendOrderConfirmation(data, delivery.key);
       } else {
-        await sendOwnerNotification(data);
+        providerId = await sendOwnerNotification(data, delivery.key);
       }
-      await EmailDelivery.updateOne({ _id: delivery._id }, { $set: { status: "sent" }, $unset: { lockedAt: 1, lastError: 1 } });
+      await EmailDelivery.updateOne({ _id: delivery._id }, {
+        $set: { status: "sent", providerId },
+        $unset: { lockedAt: 1, lastError: 1 },
+      });
     } catch (error) {
       const attempts = delivery.attempts;
       const delayMs = emailRetryDelay(attempts);

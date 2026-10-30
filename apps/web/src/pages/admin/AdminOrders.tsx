@@ -11,6 +11,16 @@ type Order = {
   paymentStatus: string;
   orderStatus: string;
   createdAt: string;
+  shippingAddress?: {
+    firstName?: string;
+    lastName?: string;
+    street?: string;
+    city?: string;
+    postalCode?: string;
+    country?: string;
+    phone?: string;
+  };
+  customerNotes?: string;
   items: { name: string; quantity: number; customization?: Record<string, unknown> }[];
 };
 
@@ -111,18 +121,50 @@ export default function AdminOrders() {
                       className="text-xs text-muted underline"
                       onClick={() => setExpanded(expanded === order._id ? null : order._id)}
                     >
-                      {expanded === order._id ? "Hide" : "Items"}
+                      {expanded === order._id ? "Hide details" : "Fulfilment details"}
                     </button>
                   </td>
                 </tr>
                 {expanded === order._id && (
                   <tr key={`${order._id}-items`}>
                     <td colSpan={7} className="px-4 py-3 bg-stone-50">
-                      <ul className="text-xs space-y-1">
-                        {order.items?.map((item, i) => (
-                          <li key={i}>{item.name} × {item.quantity}{item.customization && Object.keys(item.customization).length > 0 && <span className="block pl-3 text-muted">{Object.entries(item.customization).filter(([key]) => key !== "designUrl").map(([key, value]) => `${key}: ${String(value)}`).join(" · ")}</span>}</li>
-                        ))}
-                      </ul>
+                      <div className="grid gap-6 md:grid-cols-3">
+                        <section>
+                          <h2 className="text-sm font-semibold mb-2">Shipping address</h2>
+                          {order.shippingAddress ? (
+                            <address className="not-italic text-xs leading-5 text-stone-700">
+                              {[`${order.shippingAddress.firstName ?? ""} ${order.shippingAddress.lastName ?? ""}`.trim(), order.shippingAddress.street, `${order.shippingAddress.postalCode ?? ""} ${order.shippingAddress.city ?? ""}`.trim(), order.shippingAddress.country, order.shippingAddress.phone ? `Phone: ${order.shippingAddress.phone}` : undefined]
+                                .filter(Boolean)
+                                .map((line, i) => <span key={i} className="block">{line}</span>)}
+                            </address>
+                          ) : <p className="text-xs text-muted">No shipping address recorded.</p>}
+                        </section>
+
+                        <section>
+                          <h2 className="text-sm font-semibold mb-2">Customer notes</h2>
+                          {order.customerNotes?.trim()
+                            ? <p className="text-xs leading-5 text-stone-700 whitespace-pre-wrap">{order.customerNotes}</p>
+                            : <p className="text-xs text-muted">No customer notes.</p>}
+                        </section>
+
+                        <section>
+                          <h2 className="text-sm font-semibold mb-2">Items and customization</h2>
+                          <ul className="text-xs space-y-3">
+                            {order.items?.map((item, i) => (
+                              <li key={i}>
+                                <div className="font-medium">{item.name} × {item.quantity}</div>
+                                {item.customization && Object.keys(item.customization).length > 0 && (
+                                  <div className="mt-1 pl-3 text-muted space-y-1">
+                                    {Object.entries(item.customization).map(([key, value]) => key === "designUrl" && typeof value === "string" && value.startsWith("https:")
+                                      ? <div key={key}><a href={value} target="_blank" rel="noopener noreferrer" className="underline text-stone-700">View uploaded design</a></div>
+                                      : <div key={key}>{key}: {String(value)}</div>)}
+                                  </div>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      </div>
                     </td>
                   </tr>
                 )}

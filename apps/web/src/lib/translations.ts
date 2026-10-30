@@ -3,10 +3,6 @@ export type Lang = "en" | "pl";
 const t = {
   // ── Header ────────────────────────────────────────────────────────────────
   header: {
-    topBanner: {
-      en: "Free shipping for orders over 300 PLN",
-      pl: "Darmowa dostawa przy zamówieniach powyżej 300 PLN",
-    },
     nav: {
       products: { en: "Products", pl: "Produkty" },
       forBusiness: { en: "For Business", pl: "Dla Firm" },
@@ -483,8 +479,8 @@ const t = {
   terms: {
     title: { en: "Terms & Conditions", pl: "Regulamin" },
     intro: {
-      en: 'Last updated: September 2026. These terms govern purchases made through mimishop.pl ("the website") operated by MIMI Print Studio.',
-      pl: 'Ostatnia aktualizacja: wrzesień 2026. Niniejszy regulamin reguluje zakupy dokonywane za pośrednictwem mimishop.pl ("serwis") prowadzonego przez MIMI Print Studio.',
+      en: 'Last updated: September 2026. These terms govern purchases made through the MIMI Print Studio website.',
+      pl: 'Ostatnia aktualizacja: wrzesień 2026. Niniejszy regulamin reguluje zakupy dokonywane za pośrednictwem strony internetowej MIMI Print Studio.',
     },
     s1title: { en: "1. About us", pl: "1. O nas" },
     s1p: {

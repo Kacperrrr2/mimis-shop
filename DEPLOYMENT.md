@@ -17,7 +17,7 @@ secrets have not been inspected. The frontend is hosted on Cloudflare Pages at h
 | Stripe | Hosted checkout and payment notifications | `apps/api/src/services/payments.ts`; card, BLIK, and P24 configured in code |
 | Cloudinary | Product/site images and uploaded customer designs | API Cloudinary credentials; site images use Cloudinary URLs |
 | Resend | Customer order confirmations and owner order notifications | `apps/api/src/services/email.ts` |
-| Domain / DNS provider | Points the shop domain to the frontend host | Provider unconfirmed; code uses `https://mimishop.pl` for canonical URLs |
+| Domain / DNS provider | Points the shop domain to the frontend host | Customer-facing domain and provider unconfirmed; set frontend `VITE_SITE_URL` after confirming the domain |
 | Google Fonts | Loads the Parisienne font | `apps/web/index.html` |
 
 Clerk handles identity. Admin authorization is a MongoDB user record with `role: "admin"`,
@@ -29,7 +29,7 @@ matched by Clerk user ID. Renaming the storefront does not rename Fly apps, doma
 | --- | --- |
 | Frontend host and project | Cloudflare Pages: `mimis-shop`, https://mimis-shop.pages.dev |
 | Frontend deployment method / Git branch | GitHub `main` push was followed by the new live build; verify integration settings in Cloudflare |
-| Shop canonical URL in source | `https://mimishop.pl` — verify against hosting/DNS |
+| Shop canonical URL in source | Uses build-time `VITE_SITE_URL`; falls back to the current browser origin. Exact public domain remains unconfirmed. |
 | API Fly app | `mimi-shop-api` in repository configuration |
 | API base URL implied by app name | `https://mimi-shop-api.fly.dev/api/v1` — verify against deployed frontend settings |
 | Database provider / cluster / database name | Record non-secret identifiers after dashboard verification |
@@ -53,6 +53,7 @@ Read [TODO.md](TODO.md) before calling the purchase flow ready: checkout/payment
 | Variable | Production value / purpose |
 | --- | --- |
 | `VITE_API_URL` | Deployed API URL including `/api/v1`, without a trailing slash |
+| `VITE_SITE_URL` | Confirmed public storefront origin (for example, `https://shop.example`); set before production builds |
 | `VITE_CLERK_PUBLISHABLE_KEY` | `pk_live_...` from the production Clerk instance |
 | `VITE_USE_MOCK` | `false` to use the real API |
 
@@ -67,7 +68,7 @@ The required configuration is defined in `apps/api/src/config/env.ts`.
 | Variable | Purpose |
 | --- | --- |
 | `MONGODB_URI` | Connection to the intended production database |
-| `WEB_ORIGIN` | Exact frontend origin, e.g. `https://mimishop.pl`; used for CORS and checkout return URLs |
+| `WEB_ORIGIN` | Exact confirmed frontend origin; used for CORS and checkout return URLs |
 | `CLERK_PUBLISHABLE_KEY` | Same production instance/key as the frontend |
 | `CLERK_SECRET_KEY` | Matching production `sk_live_...` secret |
 | `STRIPE_SECRET_KEY` | Stripe secret for the intended environment |
@@ -143,7 +144,7 @@ The live frontend is https://mimis-shop.pages.dev on Cloudflare Pages. Open the 
 | Install command | `npm ci` |
 | Build command | `npm run build -w apps/web` |
 | Publish/output directory | `apps/web/dist` |
-| Build-time variables | The three frontend variables above |
+| Build-time variables | The four frontend variables above |
 
 For a Git-connected host, push the reviewed commit to its configured deployment branch and inspect
 the resulting build. For a manual host, build with the production frontend variables and publish
@@ -204,4 +205,4 @@ Recheck health, sign-in, and the affected workflow afterward.
 - The live JavaScript contains the language preference and admin access-error changes and targets the Fly API.
 - /favicon.svg returned SVG; /admin and /account returned the app HTML successfully.
 - Authenticated login and payment/email flows were not exercised.
-- mimishop.pl did not resolve during verification. Source canonical URLs still use that domain; update them to the intended public domain or configure that domain before relying on those metadata links.
+- `mimishop.pl` did not resolve during the September 2026 verification. A DNS lookup from the current development environment on 30 October 2026 returned a server failure, and HTTPS name resolution failed; this does not establish domain ownership or registry status. The intended customer-facing domain still needs confirmation. Frontend canonical and social URLs now use `VITE_SITE_URL` (falling back to the current host); set it and align API `WEB_ORIGIN`, Clerk allowed origins, Stripe return URLs, and public policy copy once the domain is confirmed.

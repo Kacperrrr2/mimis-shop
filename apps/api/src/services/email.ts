@@ -3,6 +3,26 @@ import { env } from "../config/env.js";
 
 const resend = new Resend(env.RESEND_API_KEY);
 
+function escapeHtml(value: string | number): string {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]!);
+}
+
+async function sendEmail(
+  payload: Parameters<typeof resend.emails.send>[0],
+  idempotencyKey: string,
+): Promise<string> {
+  const result = await resend.emails.send(payload, { idempotencyKey });
+  if (result.error) throw new Error(`Resend ${result.error.name}: ${result.error.message}`);
+  if (!result.data?.id) throw new Error("Resend did not return an email ID");
+  return result.data.id;
+}
+
 export type OrderEmailData = {
   orderNumber: string;
   customerName: string;
@@ -22,12 +42,12 @@ export type OrderEmailData = {
 };
 
 // ── Customer confirmation email ────────────────────────────────────────────
-export async function sendOrderConfirmation(order: OrderEmailData) {
+export async function sendOrderConfirmation(order: OrderEmailData, idempotencyKey: string) {
   const itemRows = order.items
     .map(
       (i) =>
         `<tr>
-          <td style="padding:8px 0;border-bottom:1px solid #f0ebe5">${i.name} × ${i.quantity}</td>
+          <td style="padding:8px 0;border-bottom:1px solid #f0ebe5">${escapeHtml(i.name)} × ${i.quantity}</td>
           <td style="padding:8px 0;border-bottom:1px solid #f0ebe5;text-align:right">${(i.unitPrice * i.quantity).toFixed(2)} PLN</td>
         </tr>`
     )
@@ -39,10 +59,10 @@ export async function sendOrderConfirmation(order: OrderEmailData) {
     <body style="font-family:Georgia,serif;background:#faf8f5;margin:0;padding:0">
       <div style="max-width:560px;margin:40px auto;background:#fff;padding:40px;border:1px solid #e8e0d8">
         <h1 style="font-size:28px;margin:0 0 8px">Order confirmed ✓</h1>
-        <p style="color:#8a7968;margin:0 0 24px">Thank you, ${order.customerName}! We've received your order.</p>
+        <p style="color:#8a7968;margin:0 0 24px">Thank you, ${escapeHtml(order.customerName)}! We've received your order.</p>
 
         <p style="margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:#8a7968">Order number</p>
-        <p style="font-family:monospace;font-size:16px;font-weight:bold;margin:0 0 24px">${order.orderNumber}</p>
+        <p style="font-family:monospace;font-size:16px;font-weight:bold;margin:0 0 24px">${escapeHtml(order.orderNumber)}</p>
 
         <table style="width:100%;border-collapse:collapse;font-size:14px">
           ${itemRows}
@@ -63,10 +83,10 @@ export async function sendOrderConfirmation(order: OrderEmailData) {
         <div style="margin:32px 0 0;padding:16px;background:#faf8f5;font-size:14px">
           <p style="margin:0 0 4px;font-weight:bold">Shipping to</p>
           <p style="margin:0;color:#8a7968">
-            ${order.shippingAddress.firstName} ${order.shippingAddress.lastName}<br>
-            ${order.shippingAddress.street}<br>
-            ${order.shippingAddress.postalCode} ${order.shippingAddress.city}<br>
-            ${order.shippingAddress.country}
+            ${escapeHtml(order.shippingAddress.firstName)} ${escapeHtml(order.shippingAddress.lastName)}<br>
+            ${escapeHtml(order.shippingAddress.street)}<br>
+            ${escapeHtml(order.shippingAddress.postalCode)} ${escapeHtml(order.shippingAddress.city)}<br>
+            ${escapeHtml(order.shippingAddress.country)}
           </p>
         </div>
 
@@ -81,18 +101,18 @@ export async function sendOrderConfirmation(order: OrderEmailData) {
     </html>
   `;
 
-  await resend.emails.send({
+  return sendEmail({
     from: env.RESEND_FROM,
     to: order.customerEmail,
     subject: `Order confirmed — ${order.orderNumber}`,
     html,
-  });
+  }, idempotencyKey);
 }
 
 // ── Shop owner notification ────────────────────────────────────────────────
-export async function sendOwnerNotification(order: OrderEmailData) {
+export async function sendOwnerNotification(order: OrderEmailData, idempotencyKey: string) {
   const itemList = order.items
-    .map((i) => `${i.name} × ${i.quantity} — ${(i.unitPrice * i.quantity).toFixed(2)} PLN`)
+    .map((i) => `${escapeHtml(i.name)} × ${i.quantity} — ${(i.unitPrice * i.quantity).toFixed(2)} PLN`)
     .join("\n");
 
   const html = `
@@ -100,28 +120,28 @@ export async function sendOwnerNotification(order: OrderEmailData) {
     <html>
     <body style="font-family:Arial,sans-serif;background:#f5f5f5;margin:0;padding:0">
       <div style="max-width:560px;margin:40px auto;background:#fff;padding:32px;border:1px solid #ddd">
-        <h2 style="margin:0 0 16px">🛍️ New order — ${order.orderNumber}</h2>
+        <h2 style="margin:0 0 16px">🛍️ New order — ${escapeHtml(order.orderNumber)}</h2>
 
-        <p><strong>Customer:</strong> ${order.customerName} (${order.customerEmail})</p>
+        <p><strong>Customer:</strong> ${escapeHtml(order.customerName)} (${escapeHtml(order.customerEmail)})</p>
         <p><strong>Total:</strong> ${order.total.toFixed(2)} PLN</p>
 
         <p><strong>Items:</strong></p>
         <pre style="background:#f5f5f5;padding:12px;font-size:13px">${itemList}</pre>
 
         <p><strong>Ship to:</strong><br>
-        ${order.shippingAddress.firstName} ${order.shippingAddress.lastName}<br>
-        ${order.shippingAddress.street}<br>
-        ${order.shippingAddress.postalCode} ${order.shippingAddress.city}
+        ${escapeHtml(order.shippingAddress.firstName)} ${escapeHtml(order.shippingAddress.lastName)}<br>
+        ${escapeHtml(order.shippingAddress.street)}<br>
+        ${escapeHtml(order.shippingAddress.postalCode)} ${escapeHtml(order.shippingAddress.city)}
         </p>
       </div>
     </body>
     </html>
   `;
 
-  await resend.emails.send({
+  return sendEmail({
     from: env.RESEND_FROM,
     to: env.SHOP_OWNER_EMAIL,
     subject: `New order ${order.orderNumber} — ${order.total.toFixed(2)} PLN`,
     html,
-  });
+  }, idempotencyKey);
 }
