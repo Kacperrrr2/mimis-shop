@@ -211,6 +211,12 @@ export default function Checkout() {
 
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
+          {items.some((item) => !/magnet/i.test(item.name)) && (
+            <p className="mt-4 text-sm text-stone-600 bg-amber-50 border border-amber-200 px-4 py-3">
+              {t(tr.checkout.leadTimeNotice)}
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={loading}

@@ -227,6 +227,11 @@ export default function Product() {
         )}
 
         {isTote && selectedDesign === 4 && !designUrl && <p className="text-sm text-muted mt-4">{t(tr.product.uploadCustomFirst)}</p>}
+
+        <p className="mt-6 text-sm text-stone-600 bg-amber-50 border border-amber-200 px-4 py-3">
+          {isMagnet ? t(tr.product.leadTimeMagnet) : t(tr.product.leadTimeOther)}
+        </p>
+
         <button
           className="btn btn-primary mt-8 w-full"
           disabled={isTote && selectedDesign === 4 && !designUrl}

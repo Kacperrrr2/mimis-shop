@@ -164,6 +164,8 @@ const t = {
     magnetSizeLabel: { en: "Size", pl: "Rozmiar" },
     addToCart: { en: "ADD TO CART", pl: "DODAJ DO KOSZYKA" },
     seoPriceSuffix: { en: "personalized printing from", pl: "personalizowany druk od" },
+    leadTimeMagnet: { en: "⏱ Ready in 2–4 business days", pl: "⏱ Realizacja w 2–4 dni robocze" },
+    leadTimeOther: { en: "⏱ Made to order — processing time 1–2 weeks", pl: "⏱ Produkt na zamówienie — czas realizacji 1–2 tygodnie" },
   },
 
   // ── Cart ──────────────────────────────────────────────────────────────────
@@ -210,6 +212,7 @@ const t = {
     },
     errorEmpty: { en: "Your cart is empty.", pl: "Twój koszyk jest pusty." },
     errorGeneric: { en: "Something went wrong. Please try again.", pl: "Coś poszło nie tak. Spróbuj ponownie." },
+    leadTimeNotice: { en: "🕐 Some items are made to order and may take 1–2 weeks to process before shipping.", pl: "🕐 Niektóre produkty są wykonywane na zamówienie i mogą wymagać 1–2 tygodni realizacji przed wysyłką." },
   },
 
   // ── Order Confirmation ────────────────────────────────────────────────────
