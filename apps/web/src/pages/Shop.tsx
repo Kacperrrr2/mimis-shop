@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { fetchProducts } from "../lib/mockApi";
 import ProductCard from "../components/ProductCard";
@@ -19,12 +20,17 @@ type Product = {
 
 export default function Shop() {
   const { t } = useLang();
+  const [searchParams] = useSearchParams();
+  const category = searchParams.get("category") ?? undefined;
 
   const q = useQuery<{ items: Product[] }>({
-    queryKey: ["products"],
+    queryKey: ["products", category],
     queryFn: USE_MOCK
       ? () => fetchProducts()
-      : () => api<{ items: Product[] }>("/products"),
+      : () => {
+          const url = category ? `/products?category=${encodeURIComponent(category)}` : "/products";
+          return api<{ items: Product[] }>(url);
+        },
   });
 
   return (
