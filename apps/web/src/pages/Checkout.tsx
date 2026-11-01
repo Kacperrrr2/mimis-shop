@@ -23,7 +23,7 @@ export default function Checkout() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const shipping = total >= 150 ? 0 : 12.99;
+  const shipping = 1;
   const orderTotal = total + shipping;
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -201,7 +201,7 @@ export default function Checkout() {
             </div>
             <div className="flex justify-between text-muted">
               <span>{t(tr.checkout.shipping)}</span>
-              <span>{shipping === 0 ? t(tr.checkout.shippingFree) : `${shipping.toFixed(2)} PLN`}</span>
+              <span>{shipping.toFixed(2)} PLN</span>
             </div>
             <div className="flex justify-between text-xl font-semibold pt-2">
               <span>{t(tr.checkout.total)}</span>

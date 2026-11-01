@@ -516,13 +516,11 @@ const t = {
         "We ship within Poland and selected EU countries",
         "Estimated delivery time: 3–7 business days after production",
         "Production time for custom orders: 1–3 business days",
-        "Free shipping on orders over 150 PLN",
       ],
       pl: [
         "Wysyłamy na terenie Polski i wybranych krajów UE",
         "Szacowany czas dostawy: 3–7 dni roboczych po produkcji",
         "Czas produkcji zamówień niestandardowych: 1–3 dni robocze",
-        "Darmowa wysyłka przy zamówieniach powyżej 150 PLN",
       ],
     },
     s4note: {
@@ -640,8 +638,7 @@ const t = {
       pl: "Są to wartości szacunkowe. Rzeczywisty czas dostawy może się różnić ze względu na opóźnienia kurierskie lub okresy wzmożonego ruchu.",
     },
     s3title: { en: "Shipping costs", pl: "Koszty wysyłki" },
-    s3item1: { en: "Orders under 150 PLN: 12.99 PLN", pl: "Zamówienia poniżej 150 PLN: 12,99 PLN" },
-    s3item2: { en: "Orders 150 PLN and above: Free shipping", pl: "Zamówienia od 150 PLN: darmowa wysyłka" },
+    s3item1: { en: "Shipping: 1 PLN", pl: "Koszt wysyłki: 1 PLN" },
     s4title: { en: "Tracking", pl: "Śledzenie przesyłki" },
     s4p: {
       en: "Once your order is shipped, you will receive a tracking number by email. You can use it to track your parcel on the courier's website.",

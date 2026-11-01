@@ -127,7 +127,7 @@ router.post("/", requireAuth, async (req, res, next) => {
     });
 
     const subtotal = orderItems.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-    const shipping = subtotal >= 150 ? 0 : 12.99; // free shipping over 150 PLN
+    const shipping = 1;
     const total = subtotal + shipping;
 
     // Generate unique order number

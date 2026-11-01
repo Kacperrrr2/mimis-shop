@@ -246,7 +246,6 @@ export function ShippingPolicy() {
       <Section title={t(p.s3title)}>
         <ul className="list-disc pl-5 space-y-1">
           <li>{t(p.s3item1)}</li>
-          <li>{t(p.s3item2)}</li>
         </ul>
       </Section>
 
