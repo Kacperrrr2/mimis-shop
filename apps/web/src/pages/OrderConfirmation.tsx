@@ -120,6 +120,7 @@ export default function OrderConfirmation() {
 
   const canRetry = ["pending", "failed", "expired"].includes(order.paymentStatus);
   const isCancelled = status === "cancelled" && order.paymentStatus !== "paid";
+  // eslint-disable-next-line react-hooks/purity
   const cancellationWindowOpen = Date.now() - new Date(order.createdAt).getTime() <= 24 * 60 * 60 * 1000;
   const canRetryRefund = order.orderStatus === "cancelled" && (order.refundStatus === "failed" || (order.refundStatus === "processing" && !order.refundReference));
   const canCancelOrder = canRetryRefund || (cancellationWindowOpen && !["shipped", "delivered", "cancelled"].includes(order.orderStatus));

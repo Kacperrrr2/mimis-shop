@@ -2,11 +2,24 @@
   "name": "mimi-shop",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["apps/web", "apps/api", "packages/shared"],
+  "type": "module",
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/shared"
+  ],
   "scripts": {
     "dev": "concurrently -n web,api \"npm run dev -w apps/web\" \"npm run dev -w apps/api\"",
     "build": "npm run build -w apps/web && npm run build -w apps/api",
-    "start": "npm run start -w apps/api"
+    "start": "npm run start -w apps/api",
+    "lint": "eslint apps/web/src apps/api/src packages"
   },
-  "devDependencies": {"concurrently": "^9.1.2"}
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "typescript-eslint": "^8.74.0"
+  }
 }
