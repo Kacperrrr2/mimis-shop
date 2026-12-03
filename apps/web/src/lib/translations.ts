@@ -53,7 +53,7 @@ const t = {
       en: "Personalized magnets for memories, celebrations and brands.",
       pl: "Spersonalizowane magnesy na wspomnienia, świętowania i marki.",
     },
-    heroBtn: { en: "Create your magnet →", pl: "Stwórz swój magnes →" },
+    heroBtn: { en: "Create your magnet", pl: "Stwórz swój magnes" },
     categoriesLabel: { en: "For You", pl: "Dla Ciebie" },
     categoriesTitle: { en: "Magnets for every moment", pl: "Magnesy na każdą chwilę" },
     categoriesSub: {

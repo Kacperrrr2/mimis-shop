@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { useAuth } from "@clerk/react";
 import { api } from "../lib/api";
 import SEO from "../components/SEO";
@@ -31,6 +32,43 @@ export default function Home() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
+    const elements = document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-step-reveal])");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+
+    document.documentElement.classList.add("reveal-ready");
+    const revealTimers: number[] = [];
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2, rootMargin: "0px 0px -10% 0px" });
+
+    elements.forEach((element) => observer.observe(element));
+    const sequences = document.querySelectorAll<HTMLElement>("[data-step-sequence]");
+    const sequenceObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const items = (entry.target as HTMLElement).querySelectorAll<HTMLElement>("[data-step-reveal]");
+        const stagger = (entry.target as HTMLElement).dataset.stepSequence === "bulk" ? 750 : 900;
+        items.forEach((item, index) => {
+          revealTimers.push(window.setTimeout(() => item.classList.add("is-visible"), index * stagger));
+        });
+        sequenceObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.05, rootMargin: "0px 0px -5% 0px" });
+    sequences.forEach((sequence) => sequenceObserver.observe(sequence));
+    return () => {
+      observer.disconnect();
+      sequenceObserver.disconnect();
+      revealTimers.forEach(window.clearTimeout);
+      document.documentElement.classList.remove("reveal-ready");
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isLoaded || !isSignedIn) {
       setIsAdmin(false);
       return;
@@ -54,7 +92,7 @@ export default function Home() {
       {/* Hero */}
       <section className="bg-white min-h-[60vh] md:min-h-0 flex flex-col justify-center md:block">
         <div className="container grid md:grid-cols-2 items-center gap-8 py-10 md:py-14">
-          <div className="text-center md:text-left">
+          <div className="text-center md:text-left" data-reveal data-hero-reveal="copy">
             <h2 className="leading-tight">
               <span className="block serif text-[clamp(1.5rem,3vw,2.25rem)] text-muted font-normal mb-1">
                 {t(tr.home.heroTagline)}
@@ -70,10 +108,14 @@ export default function Home() {
               {t(tr.home.heroSub)}
             </p>
             <Link
-              className="btn btn-primary mt-7 inline-flex text-sm tracking-wide px-6 py-2.5"
+              className="btn btn-primary group mt-7 inline-flex text-sm tracking-wide px-6 py-2.5"
               to="/shop"
             >
               {t(tr.home.heroBtn)}
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="cta-arrow ml-2 size-4 shrink-0">
+                <path className="cta-arrow__shaft" d="M4 12h15" />
+                <path className="cta-arrow__chevron" d="m10 7 5 5-5 5" />
+              </svg>
             </Link>
             {isAdmin && (
               <Link className="btn mt-3 inline-flex text-sm tracking-wide px-6 py-2.5" to="/admin">
@@ -81,7 +123,7 @@ export default function Home() {
               </Link>
             )}
           </div>
-          <div className="flex items-center justify-center md:justify-end">
+          <div className="flex items-center justify-center md:justify-end" data-reveal data-hero-reveal="image">
             <img
               className="w-[85%] md:w-[95%] max-w-none h-auto object-contain"
               src={HERO_IMG}
@@ -93,7 +135,7 @@ export default function Home() {
 
       {/* Categories */}
       <section className="container py-12">
-        <div className="text-center mb-8">
+        <div className="text-center mb-8" data-reveal data-category-reveal>
           <p className="text-xs uppercase tracking-[0.25em] text-taupe mb-2">
             {t(tr.home.categoriesLabel)}
           </p>
@@ -109,12 +151,12 @@ export default function Home() {
           {CATEGORY_KEYS.map((cat, i) => {
             const Icon = CATEGORY_ICONS[i];
             return (
-              <div className="card" key={i}>
-                <div className="aspect-[4/3] overflow-hidden bg-sand">
+              <div className="card group overflow-hidden rounded-lg" key={i} data-reveal data-category-reveal style={{ "--reveal-delay": `${i * 130}ms` } as CSSProperties}>
+                <div className="aspect-[4/3] overflow-hidden rounded-lg bg-sand">
                   <img
                     src={CATEGORY_IMGS[i]}
                     alt={t(cat.title)}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                     loading="lazy"
                   />
                 </div>
@@ -131,12 +173,12 @@ export default function Home() {
 
       {/* How it works */}
       <section id="how" className="container py-14">
-        <h2 className="serif text-[clamp(1.75rem,4vw,2.25rem)] text-center">
+        <h2 className="serif text-[clamp(1.75rem,4vw,2.25rem)] text-center" data-reveal>
           {t(tr.home.howItWorksTitle)}
         </h2>
-        <div className="grid md:grid-cols-4 gap-8 mt-10 text-center">
+        <div className="grid md:grid-cols-4 gap-8 mt-10 text-center" data-step-sequence>
           {tr.home.steps.map((step, i) => (
-            <div key={i}>
+            <div className="relative" key={i} data-reveal data-step-reveal>
               <div className="mx-auto w-9 h-9 rounded-full bg-blush grid place-items-center">
                 {i + 1}
               </div>
@@ -148,8 +190,8 @@ export default function Home() {
       </section>
 
       {/* Bulk CTA */}
-      <section className="container bg-[#f4ebe6] grid md:grid-cols-2 items-center p-8 md:p-12">
-        <div>
+      <section className="container bg-[#f4ebe6] grid md:grid-cols-2 items-center p-8 md:p-12" data-step-sequence="bulk">
+        <div data-reveal data-step-reveal="bulk-copy">
           <div className="flex items-center gap-3">
             <Gift />
             <h2 className="serif text-[clamp(1.75rem,4vw,2.25rem)]">
@@ -161,7 +203,7 @@ export default function Home() {
             {t(tr.home.bulkBtn)}
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-4 mt-8 md:mt-0 text-sm">
+        <div className="grid grid-cols-2 gap-4 mt-8 md:mt-0 text-sm" data-reveal data-step-reveal="bulk-details">
           {tr.home.bulkFeatures.map((f, i) => (
             <div key={i}>
               <b>{t(f.title)}</b>
