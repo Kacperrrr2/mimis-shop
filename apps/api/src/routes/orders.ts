@@ -65,7 +65,7 @@ router.post("/", requireAuth, async (req, res, next) => {
         return res.json({
           orderId: existingOrder._id,
           orderNumber: existingOrder.orderNumber,
-          checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existingOrder._id}?status=success`,
+          checkoutUrl: `${env.WEB_ORIGIN}/order/${existingOrder._id}?status=success`,
         });
       }
       if (!canRetryPayment(existingOrder.paymentStatus)) {
@@ -81,7 +81,7 @@ router.post("/", requireAuth, async (req, res, next) => {
             $set: { paymentStatus: "paid", orderStatus: "processing" },
           });
           await queueOrderEmails(String(existingOrder._id));
-          return res.json({ orderId: existingOrder._id, orderNumber: existingOrder.orderNumber, checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existingOrder._id}?status=success` });
+          return res.json({ orderId: existingOrder._id, orderNumber: existingOrder.orderNumber, checkoutUrl: `${env.WEB_ORIGIN}/order/${existingOrder._id}?status=success` });
         }
         // Give the browser the order ID so it can resume checkout if this session expired.
         return res.status(409).json({ message: "This checkout session is no longer open. Submit again to resume payment.", orderId: existingOrder._id });
@@ -168,7 +168,7 @@ router.post("/", requireAuth, async (req, res, next) => {
         items: orderItems.map((i) => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })),
         shipping,
         customerEmail: data.customer.email,
-        returnUrl: `${process.env.WEB_ORIGIN}/order/${order._id}`,
+        returnUrl: `${env.WEB_ORIGIN}/order/${order._id}`,
       }, checkoutRetryIdempotencyKey(String(order._id), order.checkoutAttempt ?? 0));
 
       await Order.updateOne({ _id: order._id, checkoutRequestId: data.checkoutRequestId }, { $set: { paymentReference: session.id } });
@@ -197,7 +197,7 @@ router.post("/:id/checkout", requireAuth, async (req, res, next) => {
     if (!existing) return res.status(404).json({ message: "Order not found" });
     if (existing.paymentStatus === "paid") {
       await queueOrderEmails(String(existing._id));
-      return res.json({ checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existing._id}?status=success`, alreadyPaid: true });
+      return res.json({ checkoutUrl: `${env.WEB_ORIGIN}/order/${existing._id}?status=success`, alreadyPaid: true });
     }
     if (!canRetryPayment(existing.paymentStatus)) {
       return res.status(409).json({ message: "This order cannot be paid again" });
@@ -217,7 +217,7 @@ router.post("/:id/checkout", requireAuth, async (req, res, next) => {
         }
         await Order.updateOne({ _id: existing._id, orderStatus: "new" }, { $set: { orderStatus: "processing" } });
         await queueOrderEmails(String(existing._id));
-        return res.json({ checkoutUrl: `${process.env.WEB_ORIGIN}/order/${existing._id}?status=success`, alreadyPaid: true });
+        return res.json({ checkoutUrl: `${env.WEB_ORIGIN}/order/${existing._id}?status=success`, alreadyPaid: true });
       }
       if (session.status === "complete") {
         return res.status(409).json({ message: "Payment is still being confirmed. Refresh the order shortly." });
@@ -240,7 +240,7 @@ router.post("/:id/checkout", requireAuth, async (req, res, next) => {
         items: (order.items ?? []).map((item: any) => ({ name: item.name, quantity: item.quantity, unitPrice: item.unitPrice })),
         shipping: order.shipping ?? 0,
         customerEmail: (order.customer as any)?.email ?? "",
-        returnUrl: `${process.env.WEB_ORIGIN}/order/${order._id}`,
+        returnUrl: `${env.WEB_ORIGIN}/order/${order._id}`,
       }, checkoutRetryIdempotencyKey(String(order._id), order.checkoutAttempt));
       await Order.updateOne({ _id: order._id }, {
         $set: { paymentReference: session.id, paymentStatus: "pending" },
