@@ -32,6 +32,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsAdmin(false);
       return;
     }

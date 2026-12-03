@@ -15,6 +15,7 @@ export default function AdminGuard({ children }: Props) {
 
   useEffect(() => {
     if (!isLoaded) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setRole(null);
     setError(null);
     if (!isSignedIn) { setChecking(false); return; }

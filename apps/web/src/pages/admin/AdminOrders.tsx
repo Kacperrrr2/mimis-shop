@@ -32,6 +32,7 @@ const PAYMENT_COLOURS: Record<string, string> = {
   expired: "bg-stone-100 text-stone-600",
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const ORDER_COLOURS: Record<string, string> = {
   new: "bg-blue-100 text-blue-800",
   processing: "bg-amber-100 text-amber-800",

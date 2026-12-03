@@ -22,7 +22,7 @@ function detectedMimeType(buffer: Buffer): string | undefined {
 export async function uploadDesign(
   fileBuffer: Buffer,
   mimetype: string,
-  originalName: string
+  _originalName: string
 ): Promise<{ url: string; publicId: string }> {
   // Validate mime type
   if (!ALLOWED_MIME_TYPES.includes(mimetype)) {
